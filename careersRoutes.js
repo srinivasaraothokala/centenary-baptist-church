@@ -23,23 +23,20 @@ function cleanStr(value, maxLen = 500) {
   return String(value).replace(/\r\n/g, '\n').trim().slice(0, maxLen);
 }
 
-function validateApplyChannels(applyUrl, applyEmail, applyPhone) {
+function validateOptionalUrlAndEmail(applyUrl, applyEmail) {
   if (applyUrl) {
     let parsed;
     try {
       parsed = new URL(applyUrl);
     } catch {
-      throw new ValidationError('Apply Link must be a valid http:// or https:// URL.');
+      throw new ValidationError('Job Link must be a valid http:// or https:// URL.');
     }
     if (!['http:', 'https:'].includes(parsed.protocol)) {
-      throw new ValidationError('Apply Link must start with http:// or https://.');
+      throw new ValidationError('Job Link must start with http:// or https://.');
     }
   }
   if (applyEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(applyEmail)) {
-    throw new ValidationError('Please provide a valid Apply Email address.');
-  }
-  if (!applyUrl && !applyEmail && !applyPhone) {
-    throw new ValidationError('Please provide at least one way to apply (Apply Link, Email, or Phone/WhatsApp).');
+    throw new ValidationError('Please provide a valid email address.');
   }
 }
 
@@ -55,31 +52,33 @@ function validateDeadline(deadline) {
   return deadline;
 }
 
+function formatAuditName(record) {
+  if (!record?.title) return 'Unknown';
+  return record.company ? `${record.title} - ${record.company}` : record.title;
+}
+
 function buildCreatePayload(body = {}) {
   const title = cleanStr(body.title, 180);
-  const company = cleanStr(body.company, 180);
-  const category = cleanStr(body.category || 'IT & Software', 80) || 'IT & Software';
-  const job_type = cleanStr(body.job_type || 'Full-Time', 60) || 'Full-Time';
-  const work_mode = cleanStr(body.work_mode || 'On-site', 60) || 'On-site';
-  const location = cleanStr(body.location || 'Hyderabad / Secunderabad', 180);
+  if (!title) throw new ValidationError('Job Title is required.');
+
+  const company = cleanStr(body.company, 180) || null;
+  const category = cleanStr(body.category, 80) || null;
+  const job_type = cleanStr(body.job_type, 60) || null;
+  const work_mode = cleanStr(body.work_mode, 60) || null;
+  const location = cleanStr(body.location, 180) || null;
   const experience = cleanStr(body.experience, 120) || null;
   const salary_range = cleanStr(body.salary_range, 120) || null;
   const skills = cleanStr(body.skills, 500) || null;
-  const description = cleanStr(body.description, 5000);
+  const description = cleanStr(body.description, 5000) || null;
   const referred_by = cleanStr(body.referred_by, 150) || null;
+  const contact_info = cleanStr(body.contact_info, 300) || null;
   const apply_url = cleanStr(body.apply_url, 500) || null;
   const apply_email = cleanStr(body.apply_email, 200) || null;
   const apply_phone = cleanStr(body.apply_phone, 40) || null;
   const deadline = validateDeadline(cleanStr(body.deadline, 20));
   const is_active = body.is_active !== false;
 
-  if (!title) throw new ValidationError('Job Title is required.');
-  if (!company) throw new ValidationError('Company Name is required.');
-  if (!category) throw new ValidationError('Category is required.');
-  if (!location) throw new ValidationError('Location is required.');
-  if (!description) throw new ValidationError('Job Description is required.');
-
-  validateApplyChannels(apply_url, apply_email, apply_phone);
+  validateOptionalUrlAndEmail(apply_url, apply_email);
 
   return {
     title,
@@ -93,6 +92,7 @@ function buildCreatePayload(body = {}) {
     skills,
     description,
     referred_by,
+    contact_info,
     apply_url,
     apply_email,
     apply_phone,
@@ -101,11 +101,11 @@ function buildCreatePayload(body = {}) {
   };
 }
 
-function buildUpdatePayload(body = {}, existing = null) {
+function buildUpdatePayload(body = {}) {
   const allowed = [
     'title', 'company', 'category', 'job_type', 'work_mode', 'location',
     'experience', 'salary_range', 'skills', 'description', 'referred_by',
-    'apply_url', 'apply_email', 'apply_phone', 'deadline', 'is_active'
+    'contact_info', 'apply_url', 'apply_email', 'apply_phone', 'deadline', 'is_active'
   ];
   const update = { updated_at: new Date().toISOString() };
 
@@ -116,26 +116,19 @@ function buildUpdatePayload(body = {}, existing = null) {
     } else if (key === 'deadline') {
       update.deadline = validateDeadline(cleanStr(body.deadline, 20));
     } else if (key === 'description') {
-      update.description = cleanStr(body.description, 5000);
-    } else if (['experience', 'salary_range', 'skills', 'referred_by', 'apply_url', 'apply_email', 'apply_phone'].includes(key)) {
-      update[key] = cleanStr(body[key], 500) || null;
+      update.description = cleanStr(body.description, 5000) || null;
+    } else if (key === 'title') {
+      update.title = cleanStr(body.title, 180);
     } else {
-      update[key] = cleanStr(body[key], 180);
+      update[key] = cleanStr(body[key], 500) || null;
     }
   }
 
-  if (update.title !== undefined && !update.title) throw new ValidationError('Job Title cannot be empty.');
-  if (update.company !== undefined && !update.company) throw new ValidationError('Company Name cannot be empty.');
-  if (update.location !== undefined && !update.location) throw new ValidationError('Location cannot be empty.');
-  if (update.description !== undefined && !update.description) throw new ValidationError('Job Description cannot be empty.');
-
-  const applyFieldsTouched = body.apply_url !== undefined || body.apply_email !== undefined || body.apply_phone !== undefined;
-  if (applyFieldsTouched) {
-    const effectiveUrl = update.apply_url !== undefined ? update.apply_url : existing?.apply_url || null;
-    const effectiveEmail = update.apply_email !== undefined ? update.apply_email : existing?.apply_email || null;
-    const effectivePhone = update.apply_phone !== undefined ? update.apply_phone : existing?.apply_phone || null;
-    validateApplyChannels(effectiveUrl, effectiveEmail, effectivePhone);
+  if (update.title !== undefined && !update.title) {
+    throw new ValidationError('Job Title cannot be empty.');
   }
+
+  validateOptionalUrlAndEmail(update.apply_url, update.apply_email);
 
   return update;
 }
@@ -262,7 +255,7 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
       action: 'created',
       entityType: 'career',
       entityId: created.id,
-      entityName: `${created.title} - ${created.company}`,
+      entityName: formatAuditName(created),
       userEmail: req.user.email,
       ip: req.ip
     });
@@ -292,7 +285,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       const jobs = await readStorageJobs();
       const idx = jobs.findIndex(j => String(j.id) === String(id));
       if (idx === -1) return res.status(404).json({ error: 'Job opening not found' });
-      const patch = buildUpdatePayload(req.body, jobs[idx]);
+      const patch = buildUpdatePayload(req.body);
       updated = { ...jobs[idx], ...patch };
       jobs[idx] = updated;
       await writeStorageJobs(jobs);
@@ -300,7 +293,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       throw fetchErr;
     } else {
       if (!existingRow) return res.status(404).json({ error: 'Job opening not found' });
-      const patch = buildUpdatePayload(req.body, existingRow);
+      const patch = buildUpdatePayload(req.body);
       const { data, error } = await supabase
         .from('careers')
         .update(patch)
@@ -315,7 +308,7 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       action: 'updated',
       entityType: 'career',
       entityId: id,
-      entityName: `${updated.title} - ${updated.company}`,
+      entityName: formatAuditName(updated),
       userEmail: req.user.email,
       ip: req.ip
     });
@@ -359,7 +352,7 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
       action: 'deleted',
       entityType: 'career',
       entityId: id,
-      entityName: deletedRecord ? `${deletedRecord.title} - ${deletedRecord.company}` : 'Unknown',
+      entityName: formatAuditName(deletedRecord),
       userEmail: req.user.email,
       ip: req.ip
     });

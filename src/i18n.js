@@ -312,7 +312,10 @@ const translations = {
     careersApplyOnline: 'Apply Online ↗',
     careersApplyEmail: 'Send Resume via Email',
     careersApplyWhatsApp: 'Contact on WhatsApp',
-    careersCallContact: 'Call Contact'
+    careersCallContact: 'Call Contact',
+    careersContactSecretary: 'For details or referrals, please contact the Church Secretary.',
+    careersContactOfficeBtn: 'Contact Church Secretary →',
+    careersOpenLink: 'Open Job Link ↗'
   },
 
   // ═══════════════════════════════════════════════════════════
@@ -605,7 +608,10 @@ const translations = {
     careersApplyOnline: 'ఆన్‌లైన్‌లో దరఖాస్తు చేయండి ↗',
     careersApplyEmail: 'ఇమెయిల్ ద్వారా రెజ్యూమ్ పంపండి',
     careersApplyWhatsApp: 'వాట్సాప్‌లో సంప్రదించండి',
-    careersCallContact: 'ఫోన్ చేయండి'
+    careersCallContact: 'ఫోన్ చేయండి',
+    careersContactSecretary: 'వివరాలు లేదా రిఫరల్ కోసం దయచేసి చర్చి సెక్రటరీని సంప్రదించండి.',
+    careersContactOfficeBtn: 'చర్చి సెక్రటరీని సంప్రదించండి →',
+    careersOpenLink: 'ఉద్యోగ లింక్ తెరవండి ↗'
   },
 
   // ═══════════════════════════════════════════════════════════
@@ -898,7 +904,10 @@ const translations = {
     careersApplyOnline: 'ऑनलाइन आवेदन करें ↗',
     careersApplyEmail: 'ईमेल द्वारा बायोडाटा भेजें',
     careersApplyWhatsApp: 'व्हाट्सएप पर संपर्क करें',
-    careersCallContact: 'कॉल करें'
+    careersCallContact: 'कॉल करें',
+    careersContactSecretary: 'अधिक जानकारी या रेफ़रल के लिए कृपया चर्च सचिव से संपर्क करें।',
+    careersContactOfficeBtn: 'चर्च सचिव से संपर्क करें →',
+    careersOpenLink: 'जॉब लिंक खोलें ↗'
   }
 };
 
