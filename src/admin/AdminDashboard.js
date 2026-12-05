@@ -126,8 +126,7 @@ export class AdminDashboard {
           <p>Manage content, engage with your community, and keep the church informed.</p>
         </div>
         <div class="admin-hero-quote">
-          <p>"Faithful Then.<br>Faithful Now.<br>Faithful Beyond."</p>
-          <span>Centenary Baptist Church<br>Est. 1875</span>
+          <p>Faithful Then.<br>Faithful Now.<br>Faithful Beyond.</p>
         </div>
       </div>
 
