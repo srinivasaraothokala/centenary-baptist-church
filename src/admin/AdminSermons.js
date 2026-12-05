@@ -549,7 +549,7 @@ export class AdminSermons {
           gap: 12px;
           border-bottom: 1px solid rgba(255,255,255,0.1);
         }
-        .cms-sidebar-header img { width: 40px; height: 40px; border-radius: 50%; }
+        .cms-sidebar-header img { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
         .cms-sidebar-header h1 { font-size: 15px; margin: 0 0 2px 0; font-weight: 600; line-height: 1.2; }
         .cms-sidebar-header span { font-size: 11px; opacity: 0.7; }
         
@@ -773,7 +773,7 @@ export class AdminSermons {
         <!-- Sidebar -->
         <aside class="cms-sidebar" id="cms-sidebar" aria-label="Admin navigation">
           <div class="cms-sidebar-header">
-            <img src="/images/cbc-logo-header.png" alt="Logo">
+            <img src="/new-logo.png" alt="Centenary Baptist Church Logo">
             <div>
               <h1>Centenary Admin</h1>
               <span>Content Management System</span>

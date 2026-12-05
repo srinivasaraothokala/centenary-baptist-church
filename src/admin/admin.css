@@ -29,7 +29,7 @@
   left: 0;
   right: 0;
   height: 300px;
-  background-image: url('/images/dashboard-hero.jpg'); /* Fallback/Placeholder */
+  background-image: url('/home_page.png');
   background-size: cover;
   background-position: bottom center;
   opacity: 0.15;
@@ -49,6 +49,8 @@
   width: 48px;
   height: 48px;
   margin-right: 12px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .admin-sidebar-header div {
@@ -163,6 +165,35 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+.admin-topbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.admin-topbar-seal {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.admin-topbar-wordmark {
+  height: 54px;
+  width: auto;
+  max-width: 280px;
+  object-fit: contain;
+}
+
+.admin-topbar-brand .topbar-title-short {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1e293b;
 }
 
 .topbar-left h2 {
@@ -280,10 +311,11 @@
   content: "";
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
-  background-image: url('/images/dashboard-hero.jpg');
+  background-image:
+    linear-gradient(90deg, rgba(4, 46, 41, 0.82) 0%, rgba(4, 46, 41, 0.48) 50%, rgba(4, 46, 41, 0.12) 100%),
+    url('/home_page.png');
   background-size: cover;
-  background-position: center 30%;
-  filter: brightness(0.4);
+  background-position: center 38%;
   z-index: 0;
 }
 
@@ -297,7 +329,7 @@
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #b6893f;
+  color: #f0c975;
   margin: 0 0 8px 0;
   font-weight: 700;
 }
@@ -305,12 +337,16 @@
 .admin-hero h1 {
   font-size: 2.5rem;
   font-family: 'Playfair Display', serif;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
   margin: 0 0 16px 0;
 }
 
 .admin-hero p {
   font-size: 1.1rem;
-  opacity: 0.9;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  opacity: 0.95;
   margin: 0;
   line-height: 1.5;
 }
@@ -999,6 +1035,10 @@
 
   .topbar-left {
     flex: 1;
+  }
+
+  .admin-topbar-seal {
+    height: 36px;
   }
 
   .topbar-left h2 {

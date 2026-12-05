@@ -42,10 +42,17 @@ export class AdminDashboard {
       this.getJson(`${API_BASE}/media`, headers)
     ]);
 
+    const totalSubmissions = contacts.length + visitors.length;
+    const subBadge = document.getElementById('admin-submissions-badge');
+    if (subBadge) {
+      subBadge.textContent = totalSubmissions;
+      subBadge.style.display = totalSubmissions > 0 ? 'inline-block' : 'none';
+    }
+
     const statValues = this.container.querySelectorAll('.stat-value');
     [events.length, sermons.length, ministries.filter((item) => item.is_active !== false).length,
       campuses.filter((item) => item.is_active !== false).length,
-      contacts.length + visitors.length, media.length]
+      totalSubmissions, media.length]
       .forEach((value, index) => { if (statValues[index]) statValues[index].textContent = value; });
     this.container.querySelectorAll('.stat-trend').forEach((trend) => {
       trend.className = 'stat-trend';
@@ -84,7 +91,7 @@ export class AdminDashboard {
       const newest = sermons.slice(0, 3);
       header?.insertAdjacentHTML('afterend', newest.length
         ? newest.map((sermon) => `<div class="list-item">
-            <img src="${escapeHtml(sermon.thumbnail_url || '/images/cbc-logo-header.png')}" class="list-item-img" alt="">
+            <img src="${escapeHtml(sermon.thumbnail_url || '/new-logo.png')}" class="list-item-img" alt="">
             <div class="list-item-content"><div class="list-item-title">${escapeHtml(sermon.title || 'Untitled')}</div><div class="list-item-sub">${escapeHtml(sermon.speaker || 'CBC')}</div></div>
             <div class="list-item-sub" style="margin-right:24px;">${sermon.date ? new Date(sermon.date).toLocaleDateString('en-IN') : '—'}</div>
           </div>`).join('')
