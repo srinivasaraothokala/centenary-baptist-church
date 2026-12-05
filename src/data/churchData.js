@@ -53,14 +53,14 @@ export const churchData = {
         {
           title: "MINISTRIES",
           items: [
-            { label: "Children", href: "#/ministries/children" },
+            { label: "Children", href: "#/ministries/children-sunday-school" },
             { label: "Youth", href: "#/ministries/youth" },
             { label: "Women", href: "#/ministries/women" },
             { label: "Men", href: "#/ministries/men" },
             { label: "Music & Choir", href: "#/ministries/music" },
             { label: "Missions", href: "#/ministries/missions" },
-            { label: "Medical Ministry", href: "#/ministries/medical" },
-            { label: "Church School", href: "#/ministries/church-school" },
+            { label: "Medical Ministry", href: "#/ministries/medical-ministry" },
+            { label: "Church School", href: "#/ministries/cbc-school" },
             { label: "Outreach", href: "#/ministries/outreach" }
           ]
         }
@@ -351,13 +351,13 @@ export const churchData = {
       btnKey: "navPlanVisit",
       btnHref: "#/visit/plan"
     },
-      bottomBar: {
-        copyrightKey: "footerCopyright",
-        links: [
-          { label: "footerPrivacy", href: "#/privacy-policy" },
-          { label: "footerTerms", href: "#/terms" },
-          { label: "Cookie Settings", href: "#cookie-settings" }
-        ]
-      }
+    bottomBar: {
+      copyrightKey: "footerCopyright",
+      links: [
+        { label: "footerPrivacy", href: "#/privacy-policy" },
+        { label: "footerTerms", href: "#/terms" },
+        { label: "Cookie Settings", href: "#cookie-settings" }
+      ]
+    }
   }
 };

@@ -255,7 +255,7 @@ export class PosterCarousel {
       <div class="poster-lightbox" role="dialog" aria-modal="true" aria-label="Poster viewer" aria-hidden="true">
         <div class="poster-lightbox-dialog" role="document">
           <button type="button" class="poster-lightbox-close" data-poster-action="close" aria-label="Close poster viewer"><span aria-hidden="true">×</span></button>
-          <img class="poster-lightbox-image" src="" alt="" />
+          <img class="poster-lightbox-image" alt="" />
           <p class="poster-lightbox-caption"></p>
         </div>
       </div>`;

@@ -38,7 +38,7 @@ router.get('/:slug', async (req, res) => {
       .from('campus')
       .select('*')
       .eq('slug', req.params.slug)
-      .single();
+      .maybeSingle();
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Campus location not found' });
     res.json(data);

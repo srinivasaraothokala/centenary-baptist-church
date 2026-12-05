@@ -2,10 +2,16 @@ import './VisitorModal.css';
 import { visitorService } from '../services/visitorService.js';
 import { escapeHtml } from '../admin/html.js';
 
+let sharedVisitorModal = null;
+
 export class FirstTimeVisitorModal {
   constructor() {
+    if (sharedVisitorModal && document.body.contains(sharedVisitorModal.overlay)) {
+      return sharedVisitorModal;
+    }
     this.createDOM();
     this.bindEvents();
+    sharedVisitorModal = this;
   }
 
   createDOM() {
@@ -130,7 +136,7 @@ export class FirstTimeVisitorModal {
     this.overlay.addEventListener('click', (e) => {
       if (e.target === this.overlay) this.close();
     });
-    
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.isOpen) {
         this.close();
@@ -153,15 +159,15 @@ export class FirstTimeVisitorModal {
   open() {
     this.overlay.classList.add('active');
     this.isOpen = true;
-    
+
     // Store reference to the element that opened the modal for a11y focus return
     this.triggerElement = document.activeElement;
-    
+
     // Focus first input
     setTimeout(() => {
       this.inputs.fname.focus();
     }, 100);
-    
+
     // Prevent background scrolling
     document.body.style.overflow = 'hidden';
   }
@@ -170,7 +176,7 @@ export class FirstTimeVisitorModal {
     this.overlay.classList.remove('active');
     this.isOpen = false;
     document.body.style.overflow = '';
-    
+
     if (this.triggerElement) {
       this.triggerElement.focus();
     }
@@ -249,7 +255,7 @@ export class FirstTimeVisitorModal {
     `;
 
     this.formContainer.innerHTML = successHtml;
-    
+
     const closeBtn = this.formContainer.querySelector('.vm-btn-close');
     closeBtn.addEventListener('click', () => this.close());
   }

@@ -11,13 +11,16 @@ import {
 export class PageRenderer {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
+    this._renderSeq = 0;
     this._bindEventRegistration();
   }
 
-  async render(path) {
+  async render(path, externalIsStale = () => false) {
+    const seq = ++this._renderSeq;
+    const isStale = () => seq !== this._renderSeq || externalIsStale();
     // Scroll to top on page change
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    
+
     // Default page title and content
     let title = "Page Not Found";
     let contentHTML = `<div class="content-wrap"><p>The page you are looking for does not exist or is still under construction.</p></div>`;
@@ -45,13 +48,13 @@ export class PageRenderer {
       const slug = path.split('/')[2];
       title = "Campus Location";
       contentHTML = await this._renderCampusDetail(slug);
-    } else if (path === '/about/faith-history' || path === '/about/150-years' || path === '/about/milestones') {
+    } else if (path === '/about/faith-history' || path === '/about/history' || path === '/about/150-years' || path === '/about/milestones') {
       title = "150 Years of Faithfulness";
       contentHTML = this._renderMilestones();
     } else if (path.startsWith('/about/')) {
       title = "About Us";
       contentHTML = this._renderAboutUs();
-    } 
+    }
     // Worship Routing
     else if (path === '/worship/sunday-worship' || path === '/worship/timings' || path === '/worship') {
       title = "Worship Timings";
@@ -65,7 +68,7 @@ export class PageRenderer {
     } else if (path === '/worship/watch-live') {
       title = "Watch Live";
       contentHTML = this._renderWatchLive();
-    } else if (path === '/worship/prayer') {
+    } else if (path === '/worship/prayer' || path === '/ministries/prayer') {
       title = "Prayer";
       contentHTML = this._renderPrayer();
     } else if (path.startsWith('/worship/')) {
@@ -97,11 +100,22 @@ export class PageRenderer {
       title = "Give";
       contentHTML = this._renderGive();
     }
+    // Legal / Footer Pages
+    else if (path === '/privacy') {
+      title = "Privacy Policy";
+      contentHTML = this._renderPrivacy();
+    }
+    else if (path === '/terms') {
+      title = "Terms of Use";
+      contentHTML = this._renderTerms();
+    }
     // Visit / Contact
     else if (path === '/visit/contact' || path === '/visit/location' || path === '/visit/plan' || path === '/visit') {
       title = "Contact Us";
       contentHTML = this._renderContact();
     }
+
+    if (isStale()) return;
 
     if (path === '/give' || path === '/sermons' || path === '/worship/sermons') {
       this.container.innerHTML = `
@@ -433,7 +447,7 @@ export class PageRenderer {
         `;
       }
     }
-    
+
     // Trigger animations
     setTimeout(() => {
       const animated = this.container.querySelectorAll('.fade-in-up');
@@ -591,7 +605,7 @@ export class PageRenderer {
         const all = await res.json();
         campuses = all.filter(c => c.is_active);
       }
-    } catch {}
+    } catch { }
 
     // Fallback to static data
     if (!campuses.length) {
@@ -634,7 +648,18 @@ export class PageRenderer {
     try {
       const res = await fetch(`${API_BASE}/campus/${slug}`);
       if (res.ok) c = await res.json();
-    } catch {}
+    } catch { }
+
+    if (!c && Array.isArray(churchData.campus)) {
+      const staticCampus = churchData.campus.find((item) => item.id === slug);
+      if (staticCampus) {
+        c = {
+          title: staticCampus.title,
+          short_desc: staticCampus.desc,
+          icon: '🏛'
+        };
+      }
+    }
 
     if (!c) {
       return `<div class="wrap text-content">
@@ -651,9 +676,9 @@ export class PageRenderer {
       : `<div style="width:100%;height:180px;background:linear-gradient(135deg,#003F3A,#005F58);border-radius:14px;margin-bottom:36px;display:flex;align-items:center;justify-content:center;font-size:72px;">${c.icon || '🏛'}</div>`;
 
     const metaItems = [
-      c.address  ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">📍</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Address</div><div style="font-weight:600;color:#1e293b;">${c.address}</div></div></div>` : '',
-      c.phone    ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">📞</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Phone</div><a href="tel:${c.phone}" style="font-weight:600;color:#003F3A;text-decoration:none;">${c.phone}</a></div></div>` : '',
-      c.map_url  ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;"><span style="font-size:20px;">🗺</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Directions</div><a href="${c.map_url}" target="_blank" rel="noopener" style="font-weight:600;color:#003F3A;text-decoration:none;">Open in Google Maps →</a></div></div>` : ''
+      c.address ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">📍</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Address</div><div style="font-weight:600;color:#1e293b;">${c.address}</div></div></div>` : '',
+      c.phone ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">📞</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Phone</div><a href="tel:${c.phone}" style="font-weight:600;color:#003F3A;text-decoration:none;">${c.phone}</a></div></div>` : '',
+      c.map_url ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;"><span style="font-size:20px;">🗺</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Directions</div><a href="${c.map_url}" target="_blank" rel="noopener" style="font-weight:600;color:#003F3A;text-decoration:none;">Open in Google Maps →</a></div></div>` : ''
     ].filter(Boolean).join('');
 
     return `
@@ -666,7 +691,7 @@ export class PageRenderer {
           <div>
             <h1 style="font-family:'Playfair Display',serif;font-size:clamp(28px,4vw,42px);color:#003F3A;margin:0 0 16px;line-height:1.15;">${c.title}</h1>
             ${c.short_desc ? `<p style="font-size:18px;color:#475569;line-height:1.7;margin:0 0 24px;">${c.short_desc}</p>` : ''}
-            ${c.full_desc  ? `<div style="font-size:15px;color:#374151;line-height:1.8;white-space:pre-wrap;">${c.full_desc}</div>` : ''}
+            ${c.full_desc ? `<div style="font-size:15px;color:#374151;line-height:1.8;white-space:pre-wrap;">${c.full_desc}</div>` : ''}
             ${c.map_url ? `
               <div style="margin-top:36px;">
                 <a href="${c.map_url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;background:#003F3A;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">
@@ -710,7 +735,7 @@ export class PageRenderer {
 
   _renderSermons() {
     let html = `<div id="sermons-dynamic-app"></div>`;
-    
+
     setTimeout(() => {
       new SermonsPage('#sermons-dynamic-app');
     }, 50);
@@ -726,7 +751,7 @@ export class PageRenderer {
         const all = await res.json();
         ministries = all.filter(m => m.is_active);
       }
-    } catch {}
+    } catch { }
 
     // Fallback to static data
     if (!ministries.length) {
@@ -767,11 +792,46 @@ export class PageRenderer {
   }
 
   async _renderMinistryDetail(slug) {
+    const slugAliases = {
+      children: 'children-sunday-school',
+      medical: 'medical-ministry',
+      'church-school': 'cbc-school',
+      outreach: 'missions'
+    };
+    const resolvedSlug = slugAliases[slug] || slug;
+
     let m = null;
-    try {
-      const res = await fetch(`${API_BASE}/ministries/${slug}`);
-      if (res.ok) m = await res.json();
-    } catch {}
+    if (resolvedSlug === 'men') {
+      m = {
+        title: "Men's Fellowship",
+        icon: '🤝',
+        short_desc: 'Equipping men across generations to grow in Christlike leadership, brotherhood, Scripture study, and service.',
+        full_desc: "Men's Fellowship at Centenary Baptist Church brings fathers, working professionals, and senior brothers together for Bible study, mutual encouragement, and practical outreach across our Secunderabad congregation and mission centres.",
+        meeting_location: 'Main Sanctuary / Fellowship Hall',
+        contact_email: 'office@centenarybaptist.org'
+      };
+    } else {
+      try {
+        const res = await fetch(`${API_BASE}/ministries/${resolvedSlug}`);
+        if (res.ok) m = await res.json();
+      } catch { }
+    }
+
+    if (!m) {
+      const staticMatch = churchData.ministries.find((item) => {
+        const s = item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        return s === resolvedSlug || s === slug;
+      });
+      if (staticMatch) {
+        m = {
+          title: staticMatch.title,
+          short_desc: staticMatch.desc,
+          image_url: staticMatch.image,
+          icon: staticMatch.icon,
+          contact_email: 'office@centenarybaptist.org'
+        };
+      }
+    }
 
     if (!m) {
       return `<div class="wrap text-content">
@@ -788,10 +848,10 @@ export class PageRenderer {
       : `<div style="width:100%;height:180px;background:linear-gradient(135deg,#003F3A,#005F58);border-radius:14px;margin-bottom:36px;display:flex;align-items:center;justify-content:center;font-size:64px;">${m.icon || '✝'}</div>`;
 
     const metaItems = [
-      m.leader_name      ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">👤</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Leader</div><div style="font-weight:600;color:#1e293b;">${m.leader_name}</div></div></div>` : '',
-      m.meeting_time     ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">🕐</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Meeting Time</div><div style="font-weight:600;color:#1e293b;">${m.meeting_time}</div></div></div>` : '',
+      m.leader_name ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">👤</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Leader</div><div style="font-weight:600;color:#1e293b;">${m.leader_name}</div></div></div>` : '',
+      m.meeting_time ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">🕐</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Meeting Time</div><div style="font-weight:600;color:#1e293b;">${m.meeting_time}</div></div></div>` : '',
       m.meeting_location ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #f1f5f9;"><span style="font-size:20px;">📍</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Location</div><div style="font-weight:600;color:#1e293b;">${m.meeting_location}</div></div></div>` : '',
-      m.contact_email    ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;"><span style="font-size:20px;">✉️</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Contact</div><a href="mailto:${m.contact_email}" style="font-weight:600;color:#003F3A;text-decoration:none;">${m.contact_email}</a></div></div>` : ''
+      m.contact_email ? `<div style="display:flex;align-items:flex-start;gap:12px;padding:16px 0;"><span style="font-size:20px;">✉️</span><div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#94a3b8;margin-bottom:3px;">Contact</div><a href="mailto:${m.contact_email}" style="font-weight:600;color:#003F3A;text-decoration:none;">${m.contact_email}</a></div></div>` : ''
     ].filter(Boolean).join('');
 
     return `
@@ -804,7 +864,7 @@ export class PageRenderer {
           <div>
             <h1 style="font-family:'Playfair Display',serif;font-size:clamp(28px,4vw,42px);color:#003F3A;margin:0 0 16px;line-height:1.15;">${m.title}</h1>
             ${m.short_desc ? `<p style="font-size:18px;color:#475569;line-height:1.7;margin:0 0 24px;font-weight:400;">${m.short_desc}</p>` : ''}
-            ${m.full_desc  ? `<div style="font-size:15px;color:#374151;line-height:1.8;white-space:pre-wrap;">${m.full_desc}</div>` : ''}
+            ${m.full_desc ? `<div style="font-size:15px;color:#374151;line-height:1.8;white-space:pre-wrap;">${m.full_desc}</div>` : ''}
             ${m.contact_email ? `
               <div style="margin-top:36px;">
                 <a href="mailto:${m.contact_email}" style="display:inline-flex;align-items:center;gap:8px;background:#003F3A;color:#fff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;transition:background .2s;">
@@ -834,7 +894,7 @@ export class PageRenderer {
         const data = await res.json();
         churchData.events = Array.isArray(data) ? data : [];
       }
-    } catch {}
+    } catch { }
     return Array.isArray(churchData.events) ? churchData.events : [];
   }
 
@@ -869,7 +929,7 @@ export class PageRenderer {
   async _renderEventDetails(eventId) {
     const events = await this._ensureEventsLoaded();
     const event = events.find(e => String(e.id) === String(eventId));
-    
+
     if (!event) {
       return `<div class="wrap text-content"><p>Event not found or has been removed.</p> <a href="#/events" class="btn-link">&larr; Back to Events</a></div>`;
     }
@@ -950,17 +1010,17 @@ export class PageRenderer {
       `;
 
       document.body.insertAdjacentHTML('beforeend', html);
-      
+
       const form = document.getElementById('event-reg-form');
       const msg = document.getElementById('reg-msg');
       const btn = form.querySelector('button[type="submit"]');
-      
+
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         btn.textContent = 'Submitting...';
         btn.disabled = true;
         msg.style.display = 'none';
-        
+
         try {
           const res = await fetch(`/api/events/${eventId}/register`, {
             method: 'POST',
@@ -973,9 +1033,9 @@ export class PageRenderer {
               notes: form.notes.value
             })
           });
-          
+
           const data = await res.json();
-          
+
           if (res.ok) {
             msg.style.display = 'block';
             msg.style.backgroundColor = '#dcfce7';
@@ -1004,7 +1064,7 @@ export class PageRenderer {
 
   _renderGive() {
     let html = `<div id="give-dynamic-app"></div>`;
-    
+
     setTimeout(() => {
       new GiveSection('#give-dynamic-app');
     }, 50);
@@ -1340,6 +1400,48 @@ export class PageRenderer {
           <p>We believe in the power of prayer. Share your request and our prayer team will lift you up in prayer.</p>
           <a href="#/visit/contact" class="pr-btn">Send a Prayer Request</a>
         </div>
+      </div>
+    `;
+  }
+
+  _renderPrivacy() {
+    return `
+      <div class="wrap text-content" style="max-width: 820px; margin: 0 auto; padding: 48px 24px;">
+        <h2 style="font-family: 'Playfair Display', serif; color: var(--primary-green); font-size: 32px; margin-bottom: 16px;">Privacy Policy</h2>
+        <p style="color: var(--muted-text); line-height: 1.8; margin-bottom: 24px;">
+          Centenary Baptist Church, Secunderabad respects your privacy. Information submitted through our prayer, visitor, event registration, or contact forms is used strictly for pastoral care, church communication, and coordinating ministry activities.
+        </p>
+        <h3 style="color: var(--primary-green); font-size: 20px; margin: 28px 0 10px;">What We Collect</h3>
+        <p style="color: var(--muted-text); line-height: 1.8; margin-bottom: 18px;">
+          We only collect details you voluntarily share with us (such as your name, email address, phone number, city, and message or prayer request) when submitting a form on this website.
+        </p>
+        <h3 style="color: var(--primary-green); font-size: 20px; margin: 28px 0 10px;">How We Protect Your Information</h3>
+        <p style="color: var(--muted-text); line-height: 1.8; margin-bottom: 18px;">
+          We never sell, rent, or trade visitor or member data to third parties. Submitted details are accessible only to authorized Centenary Baptist Church pastoral staff and site administrators.
+        </p>
+        <h3 style="color: var(--primary-green); font-size: 20px; margin: 28px 0 10px;">Contact Regarding Privacy</h3>
+        <p style="color: var(--muted-text); line-height: 1.8;">
+          For questions or data removal requests, email <a href="mailto:office@centenarybaptist.org" style="color: var(--primary-maroon); font-weight: 600;">office@centenarybaptist.org</a> or visit the church office at 61/A, St. Mary's Road, Secunderabad.
+        </p>
+      </div>
+    `;
+  }
+
+  _renderTerms() {
+    return `
+      <div class="wrap text-content" style="max-width: 820px; margin: 0 auto; padding: 48px 24px;">
+        <h2 style="font-family: 'Playfair Display', serif; color: var(--primary-green); font-size: 32px; margin-bottom: 16px;">Terms of Use</h2>
+        <p style="color: var(--muted-text); line-height: 1.8; margin-bottom: 24px;">
+          Welcome to the official website of Centenary Baptist Church, Secunderabad. By browsing and using this website, you agree to use its content, sermon recordings, and forms respectfully and for lawful, non-commercial ministry purposes.
+        </p>
+        <h3 style="color: var(--primary-green); font-size: 20px; margin: 28px 0 10px;">Church Content &amp; Media</h3>
+        <p style="color: var(--muted-text); line-height: 1.8; margin-bottom: 18px;">
+          Sermons, historical archives, photographs, and event materials shared on this website remain the property of Centenary Baptist Church unless otherwise noted and may be shared freely for personal edification with attribution.
+        </p>
+        <h3 style="color: var(--primary-green); font-size: 20px; margin: 28px 0 10px;">External Links &amp; Timings</h3>
+        <p style="color: var(--muted-text); line-height: 1.8;">
+          Service timings, event schedules, and community board listings are updated by the church office. For official confirmation, please reach out via our <a href="#/visit/contact" style="color: var(--primary-maroon); font-weight: 600;">Contact page</a>.
+        </p>
       </div>
     `;
   }

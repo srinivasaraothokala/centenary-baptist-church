@@ -37,11 +37,12 @@ export class Router {
     this.mainHeader = document.querySelector('header');
     this.mainFooter = document.querySelector('footer');
     this.topBar = document.querySelector('.top-bar');
+    this._routeSeq = 0;
 
-    
+
     // Bind routing events
     window.addEventListener('hashchange', () => this.handleRoute());
-    
+
     // Initial route check
     this.handleRoute();
 
@@ -55,13 +56,15 @@ export class Router {
 
   async handleRoute() {
     const hash = window.location.hash || '#/';
-    
+    const routeSeq = ++this._routeSeq;
+    const isStale = () => routeSeq !== this._routeSeq;
+
     // Always scroll to top when navigating
     window.scrollTo(0, 0);
-    
+
     // Track SPA page view (internally checks for consent and admin/member isolation)
     trackPageView(hash);
-    
+
     // Action overrides for modals
     if (hash === '#/visit/new-here') {
       window.history.replaceState(null, null, ' '); // Clear hash
@@ -75,7 +78,7 @@ export class Router {
     } else if (hash.startsWith('#/admin')) {
       await this.showAdmin(hash);
     } else {
-      await this.showInternalPage(hash.replace('#', ''));
+      await this.showInternalPage(hash.replace('#', ''), isStale);
     }
   }
 
@@ -265,38 +268,48 @@ export class Router {
     if (this.mainHeader) this.mainHeader.style.display = 'block';
     if (this.mainFooter) this.mainFooter.style.display = 'block';
     if (this.topBar) this.topBar.style.display = 'block';
-    
+
     // Re-bind homepage forms if necessary (already bound in main.js on DOMContentLoaded, so this is fine)
   }
 
-  async showInternalPage(path) {
+  async showInternalPage(path, isStale = () => false) {
     this.homepageView.style.display = 'none';
     this.pageContentContainer.style.display = 'block';
+    this.pageContentContainer.innerHTML = `<div class="page-loading-state" style="min-height:42vh;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:15px;">Loading…</div>`;
     if (this.mainHeader) this.mainHeader.style.display = 'block';
     if (this.mainFooter) this.mainFooter.style.display = 'block';
     if (this.topBar) this.topBar.style.display = 'block';
 
     // Gallery — own full-page layout (hero + grid + lightbox)
     if (path === '/gallery') {
-      (await this.getLazyComponent('galleryPage', 'GalleryPage')).render();
+      const gal = await this.getLazyComponent('galleryPage', 'GalleryPage');
+      if (isStale()) return;
+      await gal.render();
       return;
     }
 
     // Pastor Team
     if (path === '/pastor-team' || path.startsWith('/pastor-team/')) {
-      (await this.getLazyComponent('pastorTeamPage', 'PastorTeamPage')).render(path);
+      const pt = await this.getLazyComponent('pastorTeamPage', 'PastorTeamPage');
+      if (isStale()) return;
+      await pt.render(path);
       return;
     }
 
     // Careers
     if (path === '/careers' || path.startsWith('/careers/')) {
-      (await this.getLazyComponent('careersPage', 'CareersPage')).render();
+      const cp = await this.getLazyComponent('careersPage', 'CareersPage');
+      if (isStale()) return;
+      await cp.render();
       return;
     }
 
     // Render the specific page content
-    (await this.getLazyComponent('renderer', 'PageRenderer')).render(path);
-    
+    const renderer = await this.getLazyComponent('renderer', 'PageRenderer');
+    if (isStale()) return;
+    await renderer.render(path, isStale);
+    if (isStale()) return;
+
     // Special case: if it's the contact page, bind the contact form
     if (path === '/visit/contact' || path === '/visit' || path === '/visit/plan') {
       setTimeout(() => {
@@ -307,7 +320,7 @@ export class Router {
         }
       }, 150);
     }
-    
+
     // Special case: initialize the FaithfulnessTimeline if it exists on the rendered page
     setTimeout(async () => {
       if (document.getElementById('about-faithfulness-timeline')) {

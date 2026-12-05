@@ -347,7 +347,7 @@ export class GalleryPage {
       <div class="gal-lb" id="gal-lb" role="dialog" aria-modal="true">
         <button class="gal-lb-close" id="gal-lb-close">✕</button>
         <button class="gal-lb-prev" id="gal-lb-prev">&#8249;</button>
-        <img class="gal-lb-img" id="gal-lb-img" src="" alt="">
+        <img class="gal-lb-img" id="gal-lb-img" alt="">
         <button class="gal-lb-next" id="gal-lb-next">&#8250;</button>
         <div class="gal-lb-meta">
           <div class="gal-lb-title" id="gal-lb-title"></div>
@@ -476,6 +476,7 @@ export class GalleryPage {
 
   closeLightbox() {
     document.getElementById('gal-lb').classList.remove('open');
+    document.getElementById('gal-lb-img')?.removeAttribute('src');
     document.body.style.overflow = '';
   }
 

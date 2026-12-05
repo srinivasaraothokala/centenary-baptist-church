@@ -10,6 +10,7 @@ export class SermonsPage {
   }
 
   async init() {
+    this.container.innerHTML = `<div class="page-loading-state" style="min-height:42vh;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:15px;">Loading sermons…</div>`;
     try {
       const res = await fetch(this.API_URL);
       if (res.ok) {
@@ -26,7 +27,10 @@ export class SermonsPage {
     } catch (err) {
       console.error('Failed to fetch sermons:', err);
     }
-    this.render();
+    const activePath = (window.location.hash || '').replace(/^#/, '');
+    if (activePath === '/sermons' || activePath === '/worship/sermons') {
+      this.render();
+    }
   }
 
   getFilteredSermons() {
@@ -44,7 +48,7 @@ export class SermonsPage {
 
     // Categories derived from actual data + defaults
     const categories = ['All', 'Sunday Worship', 'Sermon', 'Bible Study', 'Youth', 'Special Service', 'Testimony', 'Other'];
-    
+
     // Sort sermons by sort_order ascending, then date descending to ensure the featured/latest is first
     const sortedSermons = [...this.sermons].sort((a, b) => {
       if ((a.sort_order || 0) !== (b.sort_order || 0)) {
@@ -52,11 +56,11 @@ export class SermonsPage {
       }
       return new Date(b.date) - new Date(a.date);
     });
-    
+
     // Attempt to find a featured sermon first, otherwise fallback to the most recent one
     const latestSermon = sortedSermons.find(s => s.featured) || (sortedSermons.length > 0 ? sortedSermons[0] : null);
-    
-    const filteredSermons = this.currentFilter === 'All' 
+
+    const filteredSermons = this.currentFilter === 'All'
       ? sortedSermons.filter(s => !latestSermon || s.id !== latestSermon.id) // Exclude only the featured/latest from grid
       : sortedSermons.filter(s => s.category === this.currentFilter);
 
@@ -450,10 +454,10 @@ export class SermonsPage {
           <div class="latest-message-container">
             <div class="latest-thumbnail">
               <a href="${latestSermon.video_url}" target="_blank" rel="noopener noreferrer">
-                ${latestSermon.thumbnail_url 
-                  ? `<img src="${latestSermon.thumbnail_url}" alt="${latestSermon.title}">`
-                  : `<div style="background: #f3f4f6; width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; color: #9ca3af;">No Image</div>`
-                }
+                ${latestSermon.thumbnail_url
+          ? `<img src="${latestSermon.thumbnail_url}" alt="${latestSermon.title}">`
+          : `<div style="background: #f3f4f6; width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; color: #9ca3af;">No Image</div>`
+        }
                 <div class="play-overlay">${playIconCircle}</div>
                 <div class="duration-pill">${latestSermon.duration || '--:--'}</div>
               </a>
@@ -506,10 +510,10 @@ export class SermonsPage {
               <div class="sermon-card">
                 <div class="card-thumbnail">
                   <a href="${sermon.video_url}" target="_blank" rel="noopener noreferrer">
-                    ${sermon.thumbnail_url 
-                      ? `<img src="${sermon.thumbnail_url}" alt="${sermon.title}">`
-                      : `<div style="background: #f3f4f6; width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; color: #9ca3af;">No Image</div>`
-                    }
+                    ${sermon.thumbnail_url
+        ? `<img src="${sermon.thumbnail_url}" alt="${sermon.title}">`
+        : `<div style="background: #f3f4f6; width: 100%; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; color: #9ca3af;">No Image</div>`
+      }
                     <div class="duration-pill" style="font-size: 11px;">${sermon.duration || '--:--'}</div>
                   </a>
                 </div>

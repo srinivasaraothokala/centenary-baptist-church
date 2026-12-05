@@ -88,14 +88,14 @@ function getNavData() {
         {
           title: t('navMinistriesGroup'),
           items: [
-            { label: t('navChildren'), href: '#/ministries/children' },
+            { label: t('navChildren'), href: '#/ministries/children-sunday-school' },
             { label: t('navYouth'), href: '#/ministries/youth' },
             { label: t('navWomen'), href: '#/ministries/women' },
             { label: t('navMen'), href: '#/ministries/men' },
             { label: t('navMusicChoir'), href: '#/ministries/music' },
             { label: t('navMissions'), href: '#/ministries/missions' },
-            { label: t('navMedicalMinistry'), href: '#/ministries/medical' },
-            { label: t('navChurchSchool'), href: '#/ministries/church-school' },
+            { label: t('navMedicalMinistry'), href: '#/ministries/medical-ministry' },
+            { label: t('navChurchSchool'), href: '#/ministries/cbc-school' },
             { label: t('navOutreach'), href: '#/ministries/outreach' }
           ]
         }

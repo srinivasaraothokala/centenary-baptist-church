@@ -19,7 +19,7 @@ export class GetInvolvedSection {
         </div>
         
         <div class="get-involved-blocks fade-in-up stagger-1">
-          <a href="#/ministries/prayer" class="gi-block">
+          <a href="#/worship/prayer" class="gi-block">
             <div class="gi-content">
               <h3>${t('getInvolvedPray')}</h3>
               <p>${t('getInvolvedPrayerCells')}</p>
@@ -66,7 +66,7 @@ export class GetInvolvedSection {
         }
       });
     }, { threshold: 0.1 });
-    
+
     this.container.querySelectorAll('.fade-in-up').forEach(el => observer.observe(el));
   }
 }

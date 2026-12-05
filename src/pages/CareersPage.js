@@ -62,7 +62,10 @@ export class CareersPage {
       this.jobs = [];
     } finally {
       this.isLoading = false;
-      this._renderUI();
+      const activePath = (window.location.hash || '').replace(/^#/, '');
+      if (activePath === '/careers' || activePath.startsWith('/careers/')) {
+        this._renderUI();
+      }
     }
   }
 

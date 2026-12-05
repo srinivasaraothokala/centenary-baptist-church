@@ -63,7 +63,8 @@ export class PastorTeamPage {
     this.currentPath = path;
 
     const pastors = await fetchActivePastoralTeam({ force });
-    if (seq !== this._renderSeq || !this.container) return;
+    const activePath = (window.location.hash || '').replace(/^#/, '');
+    if (seq !== this._renderSeq || !this.container || !activePath.startsWith('/pastor-team')) return;
 
     const isProfile = path.startsWith('/pastor-team/');
     if (isProfile) {
