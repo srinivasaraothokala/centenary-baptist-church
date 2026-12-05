@@ -1,0 +1,675 @@
+/* Seasonal Christmas Overlay — Subtle & Non-Intrusive */
+
+#cbc-snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 43;
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #cbc-snow-canvas {
+    display: none;
+  }
+}
+
+/* Christmas Mode Hero Framing & Night-Sky Readability */
+body.christmas-mode .hero-bg {
+  object-position: center 48%;
+}
+
+body.christmas-mode .hero-overlay {
+  background: linear-gradient(90deg, rgba(4, 24, 48, 0.56) 0%, rgba(4, 24, 48, 0.24) 46%, rgba(4, 24, 48, 0.04) 78%);
+}
+
+body.christmas-mode .hero-decorative-text {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+}
+
+body.christmas-mode .admin-hero::before {
+  background-image:
+    linear-gradient(90deg, rgba(4, 24, 48, 0.78) 0%, rgba(4, 24, 48, 0.42) 48%, rgba(4, 24, 48, 0.16) 72%, rgba(4, 24, 48, 0.44) 100%),
+    url('/images/christmas-hero.webp');
+  background-position: center 45%;
+}
+
+/* =========================================================================
+   Christmas Seasonal Color Theme (Reversible — Active only on public pages)
+   Derived from Centenary Baptist Church Heritage Colors:
+   Deep Pine (#052622 / #093B34), Velvet Burgundy (#3A0D13 / #57121C),
+   Candlelit Gold (#E5BE6A / #D9AE55), Warm Winter Ivory (#FFFDF7)
+   ========================================================================= */
+
+body.christmas-public {
+  background-color: #052420;
+  color: #F4EFE4;
+}
+
+/* 1. Top Scripture Bar -> Festive Velvet Burgundy */
+body.christmas-public .nav-top-wrapper {
+  background: linear-gradient(90deg, #3A0B12 0%, #56121C 50%, #3A0B12 100%);
+  border-bottom: 1px solid rgba(217, 174, 85, 0.42);
+}
+
+/* 2. Sticky Header -> Candlelit Ivory with Warm Gold Trim */
+body.christmas-public header {
+  background: rgba(255, 252, 244, 0.97);
+  border-bottom: 2px solid rgba(217, 174, 85, 0.55);
+}
+body.christmas-public header.scrolled {
+  background: rgba(255, 252, 244, 0.92);
+}
+body.christmas-public .nav-bottom .links a:hover,
+body.christmas-public .nav-bottom .links a.active-nav {
+  color: #8A1C24;
+}
+body.christmas-public .nav-bottom .links a.active-nav::after {
+  background: #C58A2A;
+}
+
+/* 3. Stats Bar -> Deep Christmas Burgundy with Gold Accents */
+body.christmas-public .stats-bar {
+  background: linear-gradient(90deg, #3D0C13 0%, #59141E 50%, #3D0C13 100%);
+  border-top: 2px solid rgba(229, 190, 106, 0.55);
+  border-bottom: 2px solid rgba(229, 190, 106, 0.45);
+}
+body.christmas-public .stat-item .icon {
+  color: #F2CC76;
+}
+
+/* 4. Welcome Section -> Midnight Pine Surface + Frosted Evergreen Card */
+body.christmas-public #home-welcome-section {
+  background-color: #052420;
+}
+body.christmas-public .welcome-section-inner {
+  background: linear-gradient(160deg, #093A33 0%, #052823 100%);
+  border: 1px solid rgba(229, 190, 106, 0.42);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+}
+body.christmas-public .welcome-eyebrow {
+  color: #F2CC76;
+}
+body.christmas-public .welcome-title {
+  color: #FFFDF7;
+}
+body.christmas-public .welcome-desc {
+  color: rgba(248, 245, 234, 0.88);
+}
+body.christmas-public .welcome-feature-icon {
+  color: #F2CC76;
+}
+body.christmas-public .welcome-feature h4 {
+  color: #FFFDF7;
+}
+body.christmas-public .welcome-feature p {
+  color: rgba(244, 239, 228, 0.78);
+}
+body.christmas-public .welcome-new-here {
+  background-color: #8A1C24;
+  color: #FFFDF7;
+  border: 1px solid rgba(229, 190, 106, 0.5);
+}
+body.christmas-public .welcome-new-here:hover {
+  background-color: #A6232D;
+}
+body.christmas-public .welcome-services-wrapper {
+  background: linear-gradient(180deg, #3F0E15 0%, #2D090E 100%);
+  border-top: 1px solid rgba(229, 190, 106, 0.38);
+}
+body.christmas-public .welcome-services-header h3 {
+  color: #F2CC76;
+}
+body.christmas-public .ws-time,
+body.christmas-public .ws-lang {
+  color: #FFFDF7;
+}
+
+/* 5. Event Poster Carousel Frame -> Warm Gold Holiday Rim */
+body.christmas-public .poster-section-wrapper {
+  border-top-color: #E5BE6A;
+  border-bottom-color: #E5BE6A;
+}
+
+/* 6. Faith & History Timeline -> Deep Winter Pine Veil + Luminous Gold/Ivory */
+body.christmas-public .fh-overlay {
+  background-color: rgba(5, 32, 28, 0.90);
+}
+body.christmas-public .faith-history-section {
+  color: #F2EDE2;
+}
+body.christmas-public .fh-eyebrow,
+body.christmas-public .fh-vm-years,
+body.christmas-public .fh-m-year {
+  color: #F2CC76;
+}
+body.christmas-public .fh-main-title,
+body.christmas-public .fh-vm-150,
+body.christmas-public .fh-subheading {
+  color: #FFFDF7;
+}
+body.christmas-public .fh-intro,
+body.christmas-public .fh-story,
+body.christmas-public .fh-m-desc {
+  color: rgba(244, 239, 228, 0.88);
+}
+body.christmas-public .fh-emunah-quote {
+  background-color: rgba(66, 16, 22, 0.58);
+  border-left-color: #E5BE6A;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+body.christmas-public .fh-emunah-quote p {
+  color: #FFF9EC;
+}
+body.christmas-public .fh-visual-moment,
+body.christmas-public .fh-timeline-line {
+  border-color: rgba(229, 190, 106, 0.35);
+}
+body.christmas-public .fh-timeline-line {
+  background-color: rgba(229, 190, 106, 0.35);
+}
+body.christmas-public .fh-m-dot {
+  background-color: #E5BE6A;
+  border-color: #052420;
+  box-shadow: 0 0 0 2px #E5BE6A;
+}
+
+/* 7. Leadership / Pastor Team -> Festive Burgundy Backdrop + Ivory Portrait Cards */
+body.christmas-public .pt-overlay {
+  background: linear-gradient(to bottom, rgba(46, 10, 16, 0.92), rgba(32, 7, 11, 0.95));
+}
+body.christmas-public .pt-eyebrow {
+  color: #F2CC76;
+}
+body.christmas-public .pt-heading {
+  color: #FFFDF7;
+}
+body.christmas-public .pt-subheading {
+  color: rgba(244, 239, 228, 0.86);
+}
+body.christmas-public .pt-card {
+  background: #FFFDF8;
+  border-color: rgba(229, 190, 106, 0.55);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
+body.christmas-public .pt-carousel-control {
+  background: rgba(255, 253, 248, 0.94);
+  border-color: #E5BE6A;
+  color: #4C151A;
+}
+body.christmas-public .pt-carousel-control:hover {
+  background: #E5BE6A;
+  color: #2B080D;
+  border-color: #E5BE6A;
+}
+
+/* 8. Our Campus Section -> Midnight Pine + Frosted Evergreen Cards */
+body.christmas-public .campus-section.full-section {
+  background-color: #062D28;
+}
+body.christmas-public .campus-subheading {
+  color: #FFFDF7;
+}
+body.christmas-public .campus-subtitle {
+  color: #F2CC76;
+}
+body.christmas-public .campus-card {
+  background-color: #093B34;
+  border-color: rgba(229, 190, 106, 0.36);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+body.christmas-public .campus-card:hover {
+  border-color: #E5BE6A;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.36);
+}
+body.christmas-public .campus-card-img {
+  border-bottom-color: rgba(229, 190, 106, 0.28);
+}
+body.christmas-public .campus-card-content {
+  background-color: #093B34;
+}
+body.christmas-public .campus-card-title {
+  color: #F2CC76;
+}
+body.christmas-public .campus-card p,
+body.christmas-public .campus-card-desc {
+  color: rgba(244, 239, 228, 0.86);
+}
+
+/* 9. Ministries Section -> Deep Winter Evergreen */
+body.christmas-public .ministries-section {
+  background-color: #04211D;
+}
+body.christmas-public .ministries-section h2,
+body.christmas-public .ministries-section .section-header h2 {
+  color: #FFFDF7 !important;
+}
+body.christmas-public .ministries-section .eyebrow {
+  color: #F2CC76;
+}
+body.christmas-public .min-card {
+  border: 1px solid rgba(229, 190, 106, 0.35);
+}
+
+/* 10. Upcoming Events Section -> Velvet Christmas Burgundy (Snow POPS!) */
+body.christmas-public .upcoming-events-section {
+  background: linear-gradient(180deg, #3C0D14 0%, #2C090E 100%) !important;
+  border-top: 1px solid rgba(229, 190, 106, 0.35);
+  border-bottom: 1px solid rgba(229, 190, 106, 0.35);
+}
+body.christmas-public .upcoming-events-section h2,
+body.christmas-public .events-editorial-header h2 {
+  color: #FFFDF7 !important;
+}
+body.christmas-public .upcoming-events-section .events-editorial-wrapper p {
+  color: rgba(248, 245, 234, 0.88) !important;
+}
+body.christmas-public .event-editorial-row {
+  background: rgba(28, 8, 12, 0.72);
+  border: 1px solid rgba(229, 190, 106, 0.32);
+  border-left: 4px solid #E5BE6A;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+body.christmas-public .event-editorial-date {
+  background: rgba(66, 15, 22, 0.9);
+  border-right-color: rgba(229, 190, 106, 0.25);
+}
+body.christmas-public .ee-day {
+  color: #F2CC76;
+}
+body.christmas-public .ee-month,
+body.christmas-public .ee-title {
+  color: #FFFDF7;
+}
+body.christmas-public .ee-meta {
+  color: #E5BE6A;
+}
+body.christmas-public .ee-desc {
+  color: rgba(244, 239, 228, 0.85);
+}
+body.christmas-public .btn-ee-details {
+  color: #F2CC76;
+  border-color: #E5BE6A;
+}
+body.christmas-public .btn-ee-details:hover {
+  background: #E5BE6A;
+  color: #2B080D;
+}
+
+/* 11. Sermons Section -> Deep Winter Pine (Snow POPS!) */
+body.christmas-public .sermons-section {
+  background: linear-gradient(180deg, #062D28 0%, #04211D 100%) !important;
+}
+body.christmas-public .sermons-section .eyebrow {
+  color: #F2CC76;
+}
+body.christmas-public .sermons-section h2,
+body.christmas-public .sermons-section .section-header h2 {
+  color: #FFFDF7 !important;
+}
+body.christmas-public .sermons-section p {
+  color: rgba(244, 239, 228, 0.88) !important;
+}
+body.christmas-public .sermon-row {
+  background: #093B34;
+  border: 1px solid rgba(229, 190, 106, 0.34);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+body.christmas-public .sermon-title {
+  color: #FFFDF7;
+}
+body.christmas-public .sermon-meta {
+  color: rgba(226, 236, 233, 0.85);
+}
+body.christmas-public .sermons-section .btn-outline-round {
+  color: #F2CC76;
+  border-color: rgba(229, 190, 106, 0.72);
+}
+body.christmas-public .sermons-section .btn-outline-round:hover {
+  background: #E5BE6A;
+  color: #052420;
+  border-color: #E5BE6A;
+}
+
+/* 12. Get Involved Section -> Evergreen Sanctuary + Burgundy Accent Cards */
+body.christmas-public .get-involved-section {
+  background-color: #07352F !important;
+  border-top: 1px solid rgba(229, 190, 106, 0.28);
+}
+body.christmas-public .get-involved-section h2 {
+  color: #FFFDF7 !important;
+}
+body.christmas-public .gi-block {
+  background: linear-gradient(180deg, #4B131B 0%, #370C12 100%);
+  border: 1px solid rgba(229, 190, 106, 0.34);
+  border-top: 4px solid #E5BE6A;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
+}
+body.christmas-public .gi-content h3 {
+  color: #FFFDF7;
+}
+body.christmas-public .gi-content p {
+  color: rgba(244, 239, 228, 0.84);
+}
+body.christmas-public .gi-arrow {
+  color: #F2CC76;
+}
+
+/* 13. Contact Section -> Midnight Pine + Candlelit Ivory Form Card */
+body.christmas-public .contact-section {
+  background: #04211D;
+}
+body.christmas-public .contact-subtitle {
+  color: #F2CC76;
+}
+body.christmas-public .contact-title {
+  color: #FFFDF7;
+}
+body.christmas-public .contact-desc {
+  color: rgba(244, 239, 228, 0.88);
+}
+body.christmas-public .contact-form-card {
+  background: #FFFDF8;
+  border: 2px solid rgba(229, 190, 106, 0.52);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.32);
+}
+
+/* 14. Visit Us Section -> Velvet Burgundy + Warm Gold Details */
+body.christmas-public .visit-section {
+  background: linear-gradient(180deg, #3A0D13 0%, #2B080D 100%);
+  border-top: 1px solid rgba(229, 190, 106, 0.35);
+}
+body.christmas-public .visit-eyebrow {
+  color: #F2CC76;
+}
+body.christmas-public .visit-title {
+  color: #FFFDF7;
+}
+body.christmas-public .visit-detail-block h3 {
+  color: #F2CC76;
+}
+body.christmas-public .visit-detail-block p,
+body.christmas-public .visit-detail-block p a {
+  color: rgba(248, 245, 234, 0.9);
+  border-bottom-color: rgba(229, 190, 106, 0.45);
+}
+body.christmas-public .visit-detail-block p a:hover {
+  color: #F2CC76;
+  border-color: #F2CC76;
+}
+body.christmas-public .service-time {
+  color: #FFD98E;
+}
+body.christmas-public .visit-map-wrapper {
+  border-color: rgba(229, 190, 106, 0.5);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+}
+
+/* 15. Final CTA Section -> Deep Winter Pine */
+body.christmas-public .final-cta-section {
+  background: linear-gradient(180deg, #062D28 0%, #041F1C 100%) !important;
+  border-top: 1px solid rgba(229, 190, 106, 0.32);
+}
+body.christmas-public .final-cta-section h2 {
+  color: #FFFDF7 !important;
+}
+body.christmas-public .final-cta-section p {
+  color: rgba(244, 239, 228, 0.86) !important;
+}
+
+/* 16. Shared Christmas Buttons across Dark Holiday Sections */
+body.christmas-public .upcoming-events-section .btn-outline-maroon,
+body.christmas-public .sermons-section .btn-outline-maroon,
+body.christmas-public .visit-section .btn-outline-maroon,
+body.christmas-public .final-cta-section .btn-outline-maroon {
+  color: #F2CC76;
+  border-color: #E5BE6A;
+  background-color: transparent;
+}
+body.christmas-public .upcoming-events-section .btn-outline-maroon:hover,
+body.christmas-public .sermons-section .btn-outline-maroon:hover,
+body.christmas-public .visit-section .btn-outline-maroon:hover,
+body.christmas-public .final-cta-section .btn-outline-maroon:hover {
+  background-color: #E5BE6A;
+  color: #2B080D;
+  border-color: #E5BE6A;
+}
+
+body.christmas-public .btn-solid-maroon {
+  background-color: #991B26;
+  border-color: rgba(229, 190, 106, 0.55);
+  color: #FFFDF7;
+}
+body.christmas-public .btn-solid-maroon:hover {
+  background-color: #B42330;
+  border-color: #E5BE6A;
+}
+
+/* 17. Footer Holiday Trim */
+body.christmas-public .footer-maroon {
+  border-top: 2px solid rgba(229, 190, 106, 0.45);
+}
+
+/* =========================================================================
+   18. Cinema-Grade Ascending 3D Santa Sleigh, Crystal Flashes & Gift Drops
+   Trajectory: Bottom-Left Foreground -> Sweeping Ascent -> Upper-Right Sky
+   ========================================================================= */
+.cbc-santa-track {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 44;
+  overflow: hidden;
+  display: none;
+}
+
+.cbc-gifts-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.cbc-dropped-gift {
+  position: absolute;
+  width: 26px;
+  height: 29px;
+  pointer-events: none;
+  animation: cbcGiftDrop cubic-bezier(0.28, 0.12, 0.42, 1) forwards;
+  filter: drop-shadow(0 0 10px rgba(242, 204, 118, 0.55)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+}
+
+.cbc-dropped-gift svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cbc-santa-walker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 510px;
+  height: 208px;
+  transform-origin: center center;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.cbc-santa-walker.is-walking {
+  opacity: 1;
+}
+
+.cbc-santa-figure {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Rich golden aura behind sleigh & reindeer */
+.cbc-santa-glow {
+  position: absolute;
+  inset: 14px 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 204, 118, 0.30) 0%, rgba(125, 211, 252, 0.10) 48%, transparent 100%);
+  filter: blur(14px);
+  pointer-events: none;
+  animation: cbcSantaGlowPulse 2.8s ease-in-out infinite alternate;
+}
+
+.cbc-santa-img {
+  position: relative;
+  display: block;
+  width: 510px;
+  height: 208px;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.48));
+}
+
+/* Warm festive speech bubble (stays horizontal via --counter-rot) */
+.cbc-santa-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) rotate(var(--counter-rot, 0deg)) translateY(8px) scale(0.92);
+  background: linear-gradient(135deg, #4C151A 0%, #781520 100%);
+  color: #FFFDF7;
+  border: 1.5px solid #E5BE6A;
+  border-radius: 14px;
+  padding: 9px 18px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), 0 0 16px rgba(229, 190, 106, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cbc-santa-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: #67151E;
+  border-right: 1.5px solid #E5BE6A;
+  border-bottom: 1.5px solid #E5BE6A;
+}
+
+.cbc-santa-bubble[data-vpos="below"] {
+  bottom: auto;
+  top: calc(100% + 10px);
+  transform: translateX(-50%) rotate(var(--counter-rot, 0deg)) translateY(-8px) scale(0.92);
+}
+
+.cbc-santa-bubble[data-vpos="below"]::after {
+  bottom: auto;
+  top: -6px;
+  border-right: none;
+  border-bottom: none;
+  border-left: 1.5px solid #E5BE6A;
+  border-top: 1.5px solid #E5BE6A;
+}
+
+.cbc-santa-bubble[data-align="left"] {
+  left: 12px;
+  transform: translateX(0) rotate(var(--counter-rot, 0deg)) translateY(8px) scale(0.92);
+}
+.cbc-santa-bubble[data-align="left"][data-vpos="below"] {
+  transform: translateX(0) rotate(var(--counter-rot, 0deg)) translateY(-8px) scale(0.92);
+}
+.cbc-santa-bubble[data-align="left"]::after {
+  left: 64px;
+}
+
+.cbc-santa-bubble[data-align="right"] {
+  left: auto;
+  right: 12px;
+  transform: translateX(0) rotate(var(--counter-rot, 0deg)) translateY(8px) scale(0.92);
+}
+.cbc-santa-bubble[data-align="right"][data-vpos="below"] {
+  transform: translateX(0) rotate(var(--counter-rot, 0deg)) translateY(-8px) scale(0.92);
+}
+.cbc-santa-bubble[data-align="right"]::after {
+  left: auto;
+  right: 64px;
+}
+
+.cbc-santa-walker.is-greeting .cbc-santa-bubble {
+  opacity: 1;
+  transform: translateX(-50%) rotate(var(--counter-rot, 0deg)) translateY(0) scale(1);
+}
+.cbc-santa-walker.is-greeting .cbc-santa-bubble[data-align="left"],
+.cbc-santa-walker.is-greeting .cbc-santa-bubble[data-align="right"] {
+  transform: translateX(0) rotate(var(--counter-rot, 0deg)) translateY(0) scale(1);
+}
+
+@keyframes cbcGiftDrop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.55) rotate(0deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(calc(var(--drift-x) * 0.2), calc(var(--fall-y) * 0.16), 0) scale(1) rotate(calc(var(--gift-rot) * 0.25));
+  }
+  75% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x), var(--fall-y), 0) scale(0.82) rotate(var(--gift-rot));
+  }
+}
+
+@keyframes cbcSantaGlowPulse {
+  0%   { opacity: 0.65; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1.06); }
+}
+
+@media (max-width: 1023px) {
+  .cbc-santa-walker,
+  .cbc-santa-img {
+    width: 390px;
+    height: 159px;
+  }
+}
+
+@media (max-width: 639px) {
+  .cbc-santa-walker,
+  .cbc-santa-img {
+    width: 285px;
+    height: 116px;
+  }
+  .cbc-dropped-gift {
+    width: 20px;
+    height: 22px;
+  }
+  .cbc-santa-bubble {
+    font-size: 11.5px;
+    padding: 7px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cbc-santa-track {
+    display: none !important;
+  }
+}

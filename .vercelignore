@@ -1,0 +1,13 @@
+venv
+node_modules
+tests
+test-reports
+scripts
+*.sql
+*.docx
+old_*.html
+old_*.css
+database.sqlite
+.env
+.env.*
+!.env.example

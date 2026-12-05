@@ -7,6 +7,7 @@ const router = express.Router();
 // ── GET /api/settings (public — website reads settings) ─────────────────────
 router.get('/', async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     const { data, error } = await supabase
       .from('site_settings')
       .select('settings, updated_at, updated_by')

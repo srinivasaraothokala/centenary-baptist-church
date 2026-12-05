@@ -15,6 +15,16 @@ const isAbsoluteHttpUrl = (value) => {
   }
 };
 
+const isHttpUrl = (value) => {
+  if (!value || typeof value !== 'string') return '';
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
+};
+
 // Swap an image src only after confirming the new URL loads successfully.
 const safeSwapSrc = (element, newSrc) => {
   if (!element || !newSrc) return;
@@ -34,9 +44,9 @@ const setMeta = (selector, value) => {
   if (element && value) element.setAttribute('content', value);
 };
 
-export function getSiteSettings() {
-  if (!settingsRequest) {
-    settingsRequest = fetch(`${API_BASE}/settings`)
+export function getSiteSettings({ force = false } = {}) {
+  if (force || !settingsRequest) {
+    settingsRequest = fetch(`${API_BASE}/settings`, { cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) throw new Error(`Settings request failed (${response.status})`);
         const data = await response.json();
@@ -148,7 +158,17 @@ export function applyPublicSettings(settings = {}) {
   });
 
   const hero = document.querySelector('.hero-bg');
-  safeSwapSrc(hero, isAbsoluteHttpUrl(appearance.defaultHeroImage));
+  const christmas = settings.christmas || {};
+  const christmasEnabled = christmas.enabled === true || christmas.enabled === 'true';
+  if (christmasEnabled) {
+    safeSwapSrc(hero, isAbsoluteHttpUrl(christmas.heroImage) || '/images/christmas-hero.webp');
+  } else {
+    safeSwapSrc(hero, isAbsoluteHttpUrl(appearance.defaultHeroImage) || '/home_page.png');
+  }
+  document.body.classList.toggle('christmas-mode', christmasEnabled);
+  window.__cbcChristmasEnabled = christmasEnabled;
+  window.dispatchEvent(new CustomEvent('christmasModeChanged', { detail: { enabled: christmasEnabled } }));
+
   const logo = document.querySelector('.brand-seal');
   safeSwapSrc(logo, isAbsoluteHttpUrl(church.logo));
   const favicon = isAbsoluteHttpUrl(church.favicon);
@@ -180,8 +200,19 @@ export function applyPublicSettings(settings = {}) {
   showMaintenancePage(settings.maintenance || {});
 }
 
-export async function initializePublicSettings() {
-  const settings = await getSiteSettings();
+export async function initializePublicSettings({ force = false } = {}) {
+  const settings = await getSiteSettings({ force });
   applyPublicSettings(settings);
   return settings;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('siteSettingsUpdated', (event) => {
+    if (event.detail && typeof event.detail === 'object') {
+      settingsRequest = Promise.resolve(event.detail);
+      applyPublicSettings(event.detail);
+    } else {
+      initializePublicSettings({ force: true });
+    }
+  });
 }

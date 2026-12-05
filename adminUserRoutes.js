@@ -1,15 +1,9 @@
 import express from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { supabase as supabaseAdmin } from './supabaseClient.js';
 import { requireAuth, requireAdmin, requireSuperAdmin } from './authMiddleware.js';
 import { logAudit } from './logAudit.js';
 
 const router = express.Router();
-
-const supabaseAdmin = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY,
-  { auth: { autoRefreshToken: false, persistSession: false } }
-);
 
 const isAdminRole = (role) => role === 'admin' || role === 'super_admin';
 const getAccess = (user) => ({

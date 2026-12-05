@@ -10,7 +10,7 @@ const BUCKET = 'public-images';
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 4 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = ['image/jpeg', 'image/png', 'image/webp'];
     if (allowed.includes(file.mimetype)) cb(null, true);
@@ -86,7 +86,7 @@ router.post('/', requireAuth, requireAdmin, (req, res) => {
   upload.single('file')(req, res, async (err) => {
     if (err) {
       if (err.message === 'INVALID_FILE_TYPE') return res.status(400).json({ error: 'Invalid file type. Only JPG, PNG, and WebP are allowed.' });
-      if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'File too large. Maximum size is 5MB.' });
+      if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'File too large. Maximum size is 4MB.' });
       return res.status(400).json({ error: 'File upload error' });
     }
     try {

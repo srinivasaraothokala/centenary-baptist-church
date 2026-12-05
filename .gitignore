@@ -43,3 +43,5 @@ phase6-*.pdf
 old_*.html
 old_*.css
 .vercel
+venv/
+test-reports/

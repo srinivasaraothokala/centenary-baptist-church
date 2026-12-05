@@ -11,7 +11,7 @@ const router = express.Router();
 // URLs only after it has filtered public records to `published`.
 const POSTER_BUCKET = 'event-posters';
 const RECORDS_OBJECT_PATH = 'records/posters.json';
-const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const signedUrlTtlFromEnv = Number.parseInt(process.env.EVENT_POSTER_SIGNED_URL_TTL || '3600', 10);
 const SIGNED_URL_TTL_SECONDS = Number.isInteger(signedUrlTtlFromEnv)
   ? Math.min(Math.max(signedUrlTtlFromEnv, 60), 86_400)
@@ -508,7 +508,7 @@ router.post('/upload', requireAuth, requireAdmin, (req, res) => {
   upload.single('file')(req, res, async (uploadError) => {
     if (uploadError) {
       if (uploadError.code === 'LIMIT_FILE_SIZE') {
-        return res.status(413).json({ error: 'Poster image is too large. Maximum size is 8 MB.' });
+        return res.status(413).json({ error: 'Poster image is too large. Maximum size is 4 MB.' });
       }
       return res.status(400).json({ error: 'Invalid poster upload. Upload one JPEG, PNG, or WebP image.' });
     }

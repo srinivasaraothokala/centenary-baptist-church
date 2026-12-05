@@ -5,7 +5,7 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createClient } from '@supabase/supabase-js';
+import { supabase as _rl } from './supabaseClient.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,10 +20,18 @@ const PORT = process.env.PORT || 3000;
 // usable for rate limiting instead of treating every visitor as the platform.
 app.set('trust proxy', 1);
 
+function safeOrigin(urlStr) {
+  try {
+    return urlStr ? new URL(urlStr.trim()).origin : '';
+  } catch {
+    return '';
+  }
+}
+
 // Security Headers
 const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || '';
-const supabaseHost = supabaseUrl ? new URL(supabaseUrl).origin : '';
-const apiBase = process.env.VITE_API_BASE_URL ? new URL(process.env.VITE_API_BASE_URL).origin : '';
+const supabaseHost = safeOrigin(supabaseUrl);
+const apiBase = safeOrigin(process.env.VITE_API_BASE_URL || '');
 
 app.use(helmet({
   contentSecurityPolicy: {
@@ -87,29 +95,33 @@ app.use(helmet({
 const isProduction = process.env.NODE_ENV === 'production' || process.env.APP_ENV === 'production';
 
 if (isProduction && !process.env.CORS_ORIGIN) {
-  console.error('[FATAL] CORS_ORIGIN environment variable is required in production.');
-  console.error('[FATAL] Set CORS_ORIGIN=https://your-domain.com in your .env or hosting environment.');
-  process.exit(1);
+  if (!process.env.VERCEL) {
+    console.error('[FATAL] CORS_ORIGIN environment variable is required in production.');
+    console.error('[FATAL] Set CORS_ORIGIN=https://your-domain.com in your .env or hosting environment.');
+    process.exit(1);
+  } else {
+    console.warn('[CORS] CORS_ORIGIN not explicitly set on Vercel — allowing same-origin and Vercel deployment origins.');
+  }
 }
 
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
-  : ['http://localhost:5173', 'http://localhost:5174'];
+const configuredOrigins = new Set([
+  ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()).filter(Boolean) : []),
+  ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL.trim()}`] : []),
+  ...(process.env.VERCEL_PROJECT_PRODUCTION_URL ? [`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`] : []),
+  ...(!isProduction ? ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000'] : [])
+]);
 
-app.use(cors({
-  origin: function (origin, callback) {
-    // Allow server-to-server requests (no origin header) in development only
-    if (!origin && !isProduction) {
-      return callback(null, true);
-    }
-    if (origin && allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
-    // Return false (not an Error) so cors sends a clean 403 instead of
-    // propagating an unhandled error to Express 5's error handler as a 500.
-    callback(null, false);
-  },
-  credentials: true
+app.use(cors((req, callback) => {
+  const origin = req.header('Origin');
+  if (!origin) {
+    return callback(null, { origin: true, credentials: true });
+  }
+  const host = req.get('host');
+  const reqOrigin = host ? `${req.protocol}://${host}` : '';
+  if (configuredOrigins.has(origin) || (reqOrigin && origin === reqOrigin)) {
+    return callback(null, { origin: true, credentials: true });
+  }
+  return callback(null, { origin: false });
 }));
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -118,11 +130,6 @@ app.use(cors({
 // Falls back gracefully if DB is unreachable — never blocks legitimate users.
 // Requires: rate_limits table (see rate-limits-migration.sql)
 // ─────────────────────────────────────────────────────────────────────────────
-const _rl = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY
-);
-
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const RATE_LIMIT_MAX       = 3;         // max submissions per window
 
@@ -180,7 +187,7 @@ function makeRateLimitMiddleware(endpointName) {
   };
 }
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 import eventsRoutes from './eventsRoutes.js';
 app.use('/api/events/:id/register', makeRateLimitMiddleware('event-registration'));
 app.use('/api/events', eventsRoutes);
@@ -243,8 +250,21 @@ if (process.env.NODE_ENV === 'production') {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON payload' });
+  }
+  if (err) {
+    console.error('[Server] Unhandled error:', err);
+    return res.status(err.status || 500).json({ error: 'Internal server error' });
+  }
+  next();
 });
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
 
 export default app;

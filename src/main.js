@@ -19,6 +19,7 @@ import { churchData } from './data/churchData.js';
 import { Router } from './router.js';
 import { CookieBanner } from './cookie/CookieBanner.js';
 import { CookieSettingsModal } from './cookie/CookieSettings.js';
+import { ChristmasTheme } from './components/ChristmasTheme.js';
 
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => Array.from(parent.querySelectorAll(selector));
@@ -47,20 +48,20 @@ function getNavData() {
         {
           title: t('navDiscoverGroup'),
           items: [
-            { label: t('navOurStory'),      href: '#/about/our-story' },
-            { label: t('navOurBeliefs'),    href: '#/about/our-beliefs' },
+            { label: t('navOurStory'), href: '#/about/our-story' },
+            { label: t('navOurBeliefs'), href: '#/about/our-beliefs' },
             { label: t('navMissionVision'), href: '#/about/mission-vision' },
-            { label: t('navLeadership'),    href: '#/about/leadership' },
-            { label: t('navContact'),       href: '#/visit/contact' }
+            { label: t('navLeadership'), href: '#/about/leadership' },
+            { label: t('navContact'), href: '#/visit/contact' }
           ]
         },
         {
           title: t('navHistoryGroup'),
           items: [
             { label: t('navFaithHistory'), href: '#/about/faith-history' },
-            { label: t('nav150Years'),     href: '#/about/150-years' },
-            { label: t('navMilestones'),   href: '#/about/milestones' },
-            { label: t('navOurCampus'),    href: '#/about/our-campus' }
+            { label: t('nav150Years'), href: '#/about/150-years' },
+            { label: t('navMilestones'), href: '#/about/milestones' },
+            { label: t('navOurCampus'), href: '#/about/our-campus' }
           ]
         }
       ]
@@ -71,11 +72,11 @@ function getNavData() {
         {
           title: t('navWorshipGroup'),
           items: [
-            { label: t('navSundayWorship'),  href: '#/worship/sunday-worship-info' },
+            { label: t('navSundayWorship'), href: '#/worship/sunday-worship-info' },
             { label: t('navWorshipTimings'), href: '#/worship/timings' },
-            { label: t('navSermons'),        href: '#/worship/sermons' },
-            { label: t('navPrayer'),         href: '#/worship/prayer' },
-            { label: t('navWatchLive'),      href: '#/worship/watch-live' }
+            { label: t('navSermons'), href: '#/worship/sermons' },
+            { label: t('navPrayer'), href: '#/worship/prayer' },
+            { label: t('navWatchLive'), href: '#/worship/watch-live' }
           ]
         }
       ]
@@ -87,15 +88,15 @@ function getNavData() {
         {
           title: t('navMinistriesGroup'),
           items: [
-            { label: t('navChildren'),        href: '#/ministries/children' },
-            { label: t('navYouth'),           href: '#/ministries/youth' },
-            { label: t('navWomen'),           href: '#/ministries/women' },
-            { label: t('navMen'),             href: '#/ministries/men' },
-            { label: t('navMusicChoir'),      href: '#/ministries/music' },
-            { label: t('navMissions'),        href: '#/ministries/missions' },
+            { label: t('navChildren'), href: '#/ministries/children' },
+            { label: t('navYouth'), href: '#/ministries/youth' },
+            { label: t('navWomen'), href: '#/ministries/women' },
+            { label: t('navMen'), href: '#/ministries/men' },
+            { label: t('navMusicChoir'), href: '#/ministries/music' },
+            { label: t('navMissions'), href: '#/ministries/missions' },
             { label: t('navMedicalMinistry'), href: '#/ministries/medical' },
-            { label: t('navChurchSchool'),    href: '#/ministries/church-school' },
-            { label: t('navOutreach'),        href: '#/ministries/outreach' }
+            { label: t('navChurchSchool'), href: '#/ministries/church-school' },
+            { label: t('navOutreach'), href: '#/ministries/outreach' }
           ]
         }
       ]
@@ -109,9 +110,9 @@ function getNavData() {
           title: t('navVisitGroup'),
           items: [
             { label: t('navPlanVisit'), href: '#/visit/plan' },
-            { label: t('navLocation'),  href: '#/visit/location' },
-            { label: t('navNewHere'),   href: '#/visit/new-here', isAction: true },
-            { label: t('navContact'),   href: '#/visit/contact' }
+            { label: t('navLocation'), href: '#/visit/location' },
+            { label: t('navNewHere'), href: '#/visit/new-here', isAction: true },
+            { label: t('navContact'), href: '#/visit/contact' }
           ]
         }
       ]
@@ -127,7 +128,7 @@ function renderNavigation() {
   const navData = getNavData();
   let html = '';
 
-    navData.forEach(item => {
+  navData.forEach(item => {
     if (item.dropdown) {
       const linkClass = item.isHighlighted ? 'nav-link nav-link--highlight' : 'nav-link';
       const wrapClass = item.isHighlighted ? 'nav-item has-dropdown nav-item--highlight' : 'nav-item has-dropdown';
@@ -248,60 +249,79 @@ async function initWatchLiveButton(settingsPromise) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Initialize i18n FIRST (reads localStorage, wires buttons)
-  initI18n();
+  const hidePageLoader = () => {
+    const loader = document.getElementById('page-loader');
+    if (loader) loader.classList.add('hidden');
+  };
+  const safeInit = (name, fn) => {
+    try {
+      return fn();
+    } catch (err) {
+      console.error(`[Init] ${name} failed:`, err);
+      return null;
+    }
+  };
 
-  // Render navigation in chosen language
-  renderNavigation();
+  window.setTimeout(hidePageLoader, 2500);
 
-  initModals();
-  const settingsPromise = initializePublicSettings();
-  initWatchLiveButton(settingsPromise);
-  initScrollEffects();
+  try {
+    // Initialize i18n FIRST (reads localStorage, wires buttons)
+    safeInit('i18n', () => initI18n());
 
-  // Initialize SPA Router
-  new Router();
+    // Render navigation in chosen language
+    safeInit('navigation', () => renderNavigation());
 
-  // Initialize Cookie Banner
-  const cookieBanner = new CookieBanner();
-  cookieBanner.init();
+    safeInit('modals', () => initModals());
+    const settingsPromise = safeInit('publicSettings', () => initializePublicSettings());
+    if (settingsPromise) {
+      safeInit('watchLiveButton', () => initWatchLiveButton(settingsPromise));
+    }
+    safeInit('scrollEffects', () => initScrollEffects());
 
-  // Initialize JS-rendered sections (they self-subscribe to langChange)
-  if (document.getElementById('home-announcement-banner')) {
-    new AnnouncementBanner('home-announcement-banner');
-  }
-  if (document.getElementById('home-welcome-section')) {
-    new WelcomeSection('home-welcome-section');
-  }
-  if (document.getElementById('home-event-posters')) {
-    new PosterCarousel('#home-event-posters');
-  }
-  if (document.getElementById('home-history-preview')) {
-    new HistoryPreviewSection('home-history-preview');
-  }
-  new LeadershipSection('#home-leadership-section');
-  new CampusSection('#home-campus-section');
-  new MinistriesSection('#home-ministries-section');
-  new UpcomingEvents('#upcoming-events-section');
-  new SermonsSection('#home-sermons-section');
-  new GetInvolvedSection('#home-get-involved-section');
-  if (document.querySelector('.home-contact-form-wrapper')) {
-    new ContactForm('.home-contact-form-wrapper');
-  }
-  new FinalCTASection('#home-final-cta-section');
+    // Initialize SPA Router
+    safeInit('router', () => new Router());
 
-  // Re-render navigation whenever language changes
-  window.addEventListener('langChange', () => {
-    renderNavigation();
-  });
+    // Initialize Cookie Banner
+    safeInit('cookieBanner', () => {
+      const cookieBanner = new CookieBanner();
+      cookieBanner.init();
+    });
 
-  // Hide the page loader immediately — page is ready to show
-  const loader = document.getElementById('page-loader');
-  if (loader) {
+    // Initialize seasonal Christmas animations & music (public routes only)
+    safeInit('christmasTheme', () => new ChristmasTheme());
+
+    // Initialize JS-rendered sections (they self-subscribe to langChange)
+    if (document.getElementById('home-announcement-banner')) {
+      safeInit('announcementBanner', () => new AnnouncementBanner('home-announcement-banner'));
+    }
+    if (document.getElementById('home-welcome-section')) {
+      safeInit('welcomeSection', () => new WelcomeSection('home-welcome-section'));
+    }
+    if (document.getElementById('home-event-posters')) {
+      safeInit('posterCarousel', () => new PosterCarousel('#home-event-posters'));
+    }
+    if (document.getElementById('home-history-preview')) {
+      safeInit('historyPreview', () => new HistoryPreviewSection('home-history-preview'));
+    }
+    safeInit('leadershipSection', () => new LeadershipSection('#home-leadership-section'));
+    safeInit('campusSection', () => new CampusSection('#home-campus-section'));
+    safeInit('ministriesSection', () => new MinistriesSection('#home-ministries-section'));
+    safeInit('upcomingEvents', () => new UpcomingEvents('#upcoming-events-section'));
+    safeInit('sermonsSection', () => new SermonsSection('#home-sermons-section'));
+    safeInit('getInvolvedSection', () => new GetInvolvedSection('#home-get-involved-section'));
+    if (document.querySelector('.home-contact-form-wrapper')) {
+      safeInit('contactForm', () => new ContactForm('.home-contact-form-wrapper'));
+    }
+    safeInit('finalCTASection', () => new FinalCTASection('#home-final-cta-section'));
+
+    // Re-render navigation whenever language changes
+    window.addEventListener('langChange', () => {
+      renderNavigation();
+    });
+  } finally {
+    // Hide the page loader cleanly once DOM sections initialize
     requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        loader.classList.add('hidden');
-      });
+      requestAnimationFrame(hidePageLoader);
     });
   }
 

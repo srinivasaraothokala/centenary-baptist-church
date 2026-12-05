@@ -9,9 +9,15 @@ export class AdminLogin {
   async handleLogin(e) {
     e.preventDefault();
     const form = e.target;
-    const email = form.email.value;
+    const email = (form.email.value || '').trim();
     const password = form.password.value;
-    const btn = form.querySelector('button');
+    const btn = form.querySelector('button[type="submit"]') || form.querySelector('button');
+    const errorBox = form.querySelector('#admin-login-error');
+
+    if (errorBox) {
+      errorBox.style.display = 'none';
+      errorBox.textContent = '';
+    }
 
     btn.textContent = 'Logging in...';
     btn.disabled = true;
@@ -35,7 +41,10 @@ export class AdminLogin {
       window.location.hash = '#/admin';
     } catch (error) {
       console.error(error);
-      alert('Login failed: ' + error.message);
+      if (errorBox) {
+        errorBox.textContent = error?.message || 'Unable to sign in. Please check your credentials.';
+        errorBox.style.display = 'block';
+      }
       btn.textContent = 'Login';
       btn.disabled = false;
     }
@@ -91,6 +100,11 @@ export class AdminLogin {
 
           <!-- Form -->
           <form id="admin-login-form" style="display: flex; flex-direction: column; gap: 18px; text-align: left;">
+            <div
+              id="admin-login-error"
+              role="alert"
+              style="display: none; padding: 10px 12px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13px; line-height: 1.45;"
+            ></div>
             <div>
               <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Email Address</label>
               <input

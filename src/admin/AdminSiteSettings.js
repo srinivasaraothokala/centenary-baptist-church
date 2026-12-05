@@ -26,12 +26,18 @@ export class AdminSiteSettings {
 
   async updateUserInfo() {
     const { data: { session } } = await supabaseClient.auth.getSession();
-    const name = session?.user?.user_metadata?.name || 'Admin User';
-    const role = (session?.user?.app_metadata?.role || session?.user?.user_metadata?.role) === 'super_admin' ? 'Super Admin' : 'Administrator';
-    const initial = name[0].toUpperCase();
+    const rawName = String(session?.user?.user_metadata?.name || 'Admin User').trim() || 'Admin User';
+    const rawRole = session?.user?.app_metadata?.role || session?.user?.user_metadata?.role;
+    const role = rawRole === 'super_admin' ? 'Super Admin' : 'Administrator';
+    const initial = rawName[0].toUpperCase();
     const el = document.querySelector('.user-avatar'); if (el) el.textContent = initial;
-    const ne = document.querySelector('.user-info strong'); if (ne) ne.textContent = name;
+    const ne = document.querySelector('.user-info strong'); if (ne) ne.textContent = rawName;
     const re = document.querySelector('.user-info span'); if (re) re.textContent = role;
+
+    const warn = document.getElementById('ss-role-warning');
+    if (warn) {
+      warn.style.display = rawRole === 'super_admin' ? 'none' : 'block';
+    }
   }
 
   async authHeaders(isFormData = false) {
@@ -43,7 +49,7 @@ export class AdminSiteSettings {
 
   async fetchSettings() {
     try {
-      const res = await fetch(this.API_URL);
+      const res = await fetch(this.API_URL, { cache: 'no-store' });
       const data = await res.json();
       this.settings = data.settings || {};
       this.originalSettings = JSON.parse(JSON.stringify(this.settings));
@@ -107,6 +113,7 @@ export class AdminSiteSettings {
       this.originalSettings[section] = { ...this.settings[section] };
       this.updateMetaBar();
       this.markClean();
+      window.dispatchEvent(new CustomEvent('siteSettingsUpdated', { detail: this.settings }));
       this.showToast('Settings saved successfully!');
     } catch (err) {
       this.showToast(err.message || 'Failed to save settings.', 'error');
@@ -185,6 +192,7 @@ export class AdminSiteSettings {
       { id: 'announcement', label: 'Announcement', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.54.8-1.07 1.2-1.61-.99-.74-2.24-1.68-3.2-2.4-.4.55-.8 1.08-1.2 1.62zM20.4 5.6l-1.2-1.6c-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></svg>' },
       { id: 'languages', label: 'Languages', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95c-.32-1.25-.78-2.45-1.38-3.56 1.84.63 3.37 1.9 4.33 3.56zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56-1.84-.63-3.37-1.9-4.33-3.56zm2.95-8H5.08c.96-1.66 2.49-2.93 4.33-3.56C8.81 5.55 8.35 6.75 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95c-.96 1.65-2.49 2.93-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>' },
       { id: 'appearance', label: 'Appearance', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>' },
+      { id: 'christmas', label: 'Christmas Mode', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 4.8L20 7.6l-4 3.9.9 5.5L12 14.4 7.1 17l.9-5.5-4-3.9 5.6-.8L12 2zm0 14v6m-4-2h8"/></svg>' },
       { id: 'seo', label: 'SEO', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>' },
       { id: 'contactForm', label: 'Contact Form', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>' },
       { id: 'footer', label: 'Footer', icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>' },
@@ -313,6 +321,10 @@ export class AdminSiteSettings {
         </a>
       </div>
 
+      <div id="ss-role-warning" style="display:none;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;">
+        <strong>Read-only notice:</strong> Your current account has <strong>Administrator</strong> access. Saving changes in Site Settings requires a <strong>Super Admin</strong> login (e.g. <code>admin@cbcsecbad.in</code> or <code>john26sudhakar@gmail.com</code>).
+      </div>
+
       <div class="ss-body">
         <nav class="ss-nav">
           <div class="ss-nav-label">Settings</div>
@@ -357,6 +369,7 @@ export class AdminSiteSettings {
       announcement: () => this.sAnnouncement(),
       languages: () => this.sLanguages(),
       appearance: () => this.sAppearance(),
+      christmas: () => this.sChristmas(),
       seo: () => this.sSEO(),
       contactForm: () => this.sContactForm(),
       footer: () => this.sFooter(),
@@ -671,6 +684,33 @@ export class AdminSiteSettings {
           ${this.imgField('appearance','defaultSermonImage','Default Sermon Image','Fallback thumbnail for sermons.','img-app-sermon')}
           ${this.imgField('appearance','defaultEventImage','Default Event Image','Fallback image for events.','img-app-event')}
           ${this.imgField('appearance','defaultOgImage','Social Share Image','Shown when sharing on WhatsApp, Facebook, etc.','img-app-og')}
+        </div>
+      </div>
+      ${this.saveBar()}
+    `;
+  }
+
+  sChristmas() {
+    const rawCustomHero = String(this.get('christmas', 'heroImage') || '').trim();
+    const validCustomHero = /^https?:\/\//i.test(rawCustomHero) ? rawCustomHero : '';
+    const escapedPreviewSrc = (validCustomHero || '/images/christmas-hero.webp')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    return `
+      <h3 class="ss-panel-title"><svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24"><path d="M12 2l2.4 4.8L20 7.6l-4 3.9.9 5.5L12 14.4 7.1 17l.9-5.5-4-3.9 5.6-.8L12 2z"/></svg> Christmas Mode</h3>
+      <p class="ss-panel-desc">Turn on the festive Christmas theme across the public website (snowfall and Christmas church hero image).</p>
+      <div class="ss-card" style="border-color:#a7f3d0;background:#f0fdf4;">
+        <div class="ss-card-h" style="color:#003F3A;">❄️ Seasonal Theme Control</div>
+        ${this.toggle('christmas', 'enabled', 'Enable Christmas Mode', 'When ON, the homepage hero switches to the Christmas church banner and gentle snowfall appears on public pages. Turn OFF anytime to restore the normal website.')}
+      </div>
+      <div class="ss-card">
+        <div class="ss-card-h">🎄 Christmas Home Banner Preview</div>
+        <p style="font-size:12px;color:#6b7280;margin:0 0 12px;">Default Christmas Sanctuary Banner (used automatically when Christmas Mode is ON, unless you upload a different image below):</p>
+        <img src="${escapedPreviewSrc}" alt="Christmas Hero Banner Preview" style="width:100%;max-height:240px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb;margin-bottom:16px;">
+        <div class="ss-img-group">
+          ${this.imgField('christmas', 'heroImage', 'Custom Christmas Hero Image (Optional)', 'Leave empty to use the built-in Christmas Centenary Baptist Church banner.', 'img-xmas-hero')}
         </div>
       </div>
       ${this.saveBar()}
