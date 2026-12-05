@@ -1,6 +1,7 @@
 import { t } from '../i18n.js';
 import { churchData } from '../data/churchData.js';
 import { API_BASE } from '../apiConfig.js';
+import { escapeHtml } from '../services/leadershipService.js';
 
 export class UpcomingEvents {
   constructor(containerSelector) {
@@ -109,7 +110,7 @@ export class UpcomingEvents {
     this._renderSkeleton();
 
     try {
-      const res = await fetch(`${API_BASE}/events`);
+      const res = await fetch(`${API_BASE}/events`, { cache: 'no-store' });
       if (!res.ok) throw new Error('events_api_error');
       const data = await res.json();
       churchData.events = Array.isArray(data) ? data : [];
@@ -156,21 +157,24 @@ export class UpcomingEvents {
     `;
 
     displayEvents.forEach(event => {
+      const metaParts = [
+        event.location ? `<span class="ee-location">${escapeHtml(event.location)}</span>` : '',
+        event.time ? `<span class="ee-time">${escapeHtml(event.time)}</span>` : ''
+      ].filter(Boolean).join(' &middot; ');
+
       html += `
         <div class="event-editorial-row fade-in-up stagger-1">
           <div class="event-editorial-date">
-            <span class="ee-day">${event.date}</span>
-            <span class="ee-month">${event.month}</span>
+            <span class="ee-day">${escapeHtml(event.date)}</span>
+            <span class="ee-month">${escapeHtml(event.month)}</span>
           </div>
           <div class="event-editorial-info">
-            <h3 class="ee-title">${event.title}</h3>
-            <p class="ee-meta">
-              <span class="ee-location">${event.location}</span> &middot; <span class="ee-time">${event.time}</span>
-            </p>
-            <p class="ee-desc">${event.description}</p>
+            <h3 class="ee-title">${escapeHtml(event.title)}</h3>
+            ${metaParts ? `<p class="ee-meta">${metaParts}</p>` : ''}
+            <p class="ee-desc">${escapeHtml(event.description)}</p>
           </div>
           <div class="event-editorial-action">
-            <a href="#/events/${event.id}" class="btn-ee-details">${t('eventsDetails')} &rarr;</a>
+            <a href="#/events/${escapeHtml(event.id)}" class="btn-ee-details">${t('eventsDetails')} &rarr;</a>
           </div>
         </div>
       `;

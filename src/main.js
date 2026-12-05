@@ -307,11 +307,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Fetch dynamic data IN PARALLEL in the background — does NOT block page display
   Promise.allSettled([
-    fetch(`${API_BASE}/events`).then(r => {
+    fetch(`${API_BASE}/events`, { cache: 'no-store' }).then(r => {
       if (!r.ok) throw new Error('events_api_error');
       return r.json();
     }),
-    fetch(`${API_BASE}/sermons`).then(r => {
+    fetch(`${API_BASE}/sermons`, { cache: 'no-store' }).then(r => {
       if (!r.ok) throw new Error('sermons_api_error');
       return r.json();
     }),

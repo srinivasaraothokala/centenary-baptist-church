@@ -1,6 +1,7 @@
 import { t } from '../i18n.js';
 import { churchData } from '../data/churchData.js';
 import { API_BASE } from '../apiConfig.js';
+import { escapeHtml } from '../services/leadershipService.js';
 
 export class SermonsSection {
   constructor(containerSelector) {
@@ -102,7 +103,7 @@ export class SermonsSection {
     this._renderSkeleton();
 
     try {
-      const res = await fetch(`${API_BASE}/sermons`);
+      const res = await fetch(`${API_BASE}/sermons`, { cache: 'no-store' });
       if (!res.ok) throw new Error('sermons_api_error');
       const data = await res.json();
       churchData.sermons = Array.isArray(data) ? data : [];
@@ -118,7 +119,11 @@ export class SermonsSection {
   render() {
     if (!this.container) return;
 
-    if (!churchData.sermons || churchData.sermons.length === 0) {
+    const publishedSermons = Array.isArray(churchData.sermons)
+      ? churchData.sermons.filter(s => s.published !== false)
+      : [];
+
+    if (!publishedSermons.length) {
       this.container.className = 'section sermons-section';
       this.container.style.backgroundColor = 'var(--cream)';
       this.container.innerHTML = `
@@ -128,8 +133,11 @@ export class SermonsSection {
             <h2 style="font-family:'Playfair Display',serif;color:var(--primary-green);font-size:36px;margin:0;text-transform:uppercase;">${t('navSermons')}</h2>
           </div>
           <div style="text-align:center;padding:40px 0;color:#6b7280;">
-            <p style="margin:0 0 16px;font-size:15px;">${t('noSermons')}</p>
-            <a href="#/worship/sermons" class="btn btn-outline-maroon">${t('sermonsViewAll')}</a>
+            <p style="margin:0 0 24px;font-size:15px;">${t('noSermons')}</p>
+            <div>
+              <a href="#/worship/watch-live" class="btn btn-solid-maroon" style="margin-right:16px;">${t('navWatchLive')} &rarr;</a>
+              <a href="#/worship/sermons" class="btn btn-outline-maroon">${t('sermonsViewAll')}</a>
+            </div>
           </div>
         </div>
       `;
@@ -146,27 +154,29 @@ export class SermonsSection {
         <div class="sermons-list">
     `;
 
-    churchData.sermons.forEach((sermon, i) => {
-      const watchUrl  = sermon.videoUrl  || sermon.youtube_url || sermon.url || '';
-      const listenUrl = sermon.audioUrl  || sermon.audio_url  || watchUrl;
+    publishedSermons.forEach((sermon) => {
+      const watchUrl  = sermon.video_url || sermon.videoUrl || sermon.youtube_url || sermon.url || '';
+      const listenUrl = sermon.audio_url || sermon.audioUrl || '';
+      const metaParts = [
+        sermon.speaker ? `<span class="sermon-speaker"><strong>${escapeHtml(sermon.speaker)}</strong></span>` : '',
+        (sermon.passage || sermon.category) ? `<span class="sermon-passage">${escapeHtml(sermon.passage || sermon.category)}</span>` : '',
+        sermon.date ? `<span class="sermon-date">${escapeHtml(sermon.date)}</span>` : ''
+      ].filter(Boolean).join(' &middot; ');
+
       html += `
         <div class="sermon-row fade-in-up stagger-1">
           <div class="sermon-info">
-            <h3 class="sermon-title">${sermon.title}</h3>
-            <p class="sermon-meta">
-              <span class="sermon-speaker"><strong>${sermon.speaker}</strong></span> &middot; 
-              <span class="sermon-passage">${sermon.passage}</span> &middot; 
-              <span class="sermon-date">${sermon.date}</span>
-            </p>
+            <h3 class="sermon-title">${escapeHtml(sermon.title)}</h3>
+            <p class="sermon-meta">${metaParts}</p>
           </div>
           <div class="sermon-actions">
             ${watchUrl ? `
-            <button class="btn btn-outline-round btn-sermon-watch" data-url="${watchUrl}">
+            <button class="btn btn-outline-round btn-sermon-watch" data-url="${escapeHtml(watchUrl)}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
               ${t('watch')}
             </button>` : ''}
             ${listenUrl ? `
-            <button class="btn btn-outline-round btn-sermon-listen" data-url="${listenUrl}">
+            <button class="btn btn-outline-round btn-sermon-listen" data-url="${escapeHtml(listenUrl)}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>
               ${t('listen')}
             </button>` : ''}

@@ -254,77 +254,9 @@ export const churchData = {
     { time: "6:30 PM", service: "English Worship", location: "Main Sanctuary", language: "English" }
   ],
 
-  sermons: [
-    {
-      title: "The Faithfulness of God (Jubilee Series)",
-      speaker: "Rev. Dr. M. Purushotham",
-      date: "Oct 2025",
-      language: "Telugu",
-      passage: "Lamentations 3:22-23"
-    },
-    {
-      title: "Building on the Rock",
-      speaker: "Rev. G. James Zachariah",
-      date: "Sep 2025",
-      language: "English",
-      passage: "Matthew 7:24-27"
-    }
-  ],
+  sermons: [],
 
-  events: [
-    {
-      id: "anniversary-151",
-      title: "151st Church Anniversary Service",
-      date: "14",
-      month: "NOV",
-      fullDate: "2026-11-14",
-      time: "All-day",
-      location: "Main Sanctuary",
-      description: "Join us in celebrating 151 years of God's faithfulness to Centenary Baptist Church.",
-      image: null,
-      category: "Special Service",
-      featured: true
-    },
-    {
-      id: "communion-aug-2",
-      title: "Communion & Family Worship Service",
-      date: "02",
-      month: "AUG",
-      fullDate: "2026-08-02",
-      time: "8:00 AM",
-      location: "Main Sanctuary",
-      description: "Our monthly communion service where we gather as a family to remember the Lord's sacrifice.",
-      image: null,
-      category: "Worship",
-      featured: true
-    },
-    {
-      id: "youth-meet-jul-19",
-      title: "Telugu Baptist Youth Fellowship Meet",
-      date: "19",
-      month: "JUL",
-      fullDate: "2026-07-19",
-      time: "5:00 PM",
-      location: "Centenary Hall",
-      description: "A time of worship, learning, and fellowship for the young people of our church.",
-      image: null,
-      category: "Youth",
-      featured: false
-    },
-    {
-      id: "vbs-jul-12",
-      title: "Vacation Bible School — Registrations Open",
-      date: "12",
-      month: "JUL",
-      fullDate: "2026-07-12",
-      time: "Ages 5–14",
-      location: "Sunday School Hall",
-      description: "Register your children for a week of fun, learning, and spiritual growth.",
-      image: null,
-      category: "Children",
-      featured: false
-    }
-  ],
+  events: [],
 
   givingCategories: [
     {

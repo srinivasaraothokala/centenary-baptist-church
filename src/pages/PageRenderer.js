@@ -86,11 +86,11 @@ export class PageRenderer {
     else if (path.startsWith('/events/')) {
       const eventId = path.split('/')[2];
       title = "Event Details";
-      contentHTML = this._renderEventDetails(eventId);
+      contentHTML = await this._renderEventDetails(eventId);
     }
     else if (path === '/events') {
       title = "Upcoming Events";
-      contentHTML = this._renderEvents();
+      contentHTML = await this._renderEvents();
     }
     // Give
     else if (path === '/give') {
@@ -827,16 +827,37 @@ export class PageRenderer {
     `;
   }
 
-  _renderEvents() {
+  async _ensureEventsLoaded() {
+    try {
+      const res = await fetch(`${API_BASE}/events`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        churchData.events = Array.isArray(data) ? data : [];
+      }
+    } catch {}
+    return Array.isArray(churchData.events) ? churchData.events : [];
+  }
+
+  async _renderEvents() {
+    const events = await this._ensureEventsLoaded();
+    if (!events.length) {
+      return `
+        <div class="wrap" style="text-align:center;padding:56px 24px;color:#6b7280;">
+          <p style="font-size:17px;margin:0 0 12px;color:#374151;">No upcoming events at this time. Please check back soon.</p>
+          <a href="#/" class="btn btn-outline-maroon" style="display:inline-block;margin-top:8px;">&larr; Back to Home</a>
+        </div>
+      `;
+    }
+
     let html = `<div class="wrap events-grid-full">`;
-    churchData.events.forEach(e => {
+    events.forEach(e => {
       html += `
         <div class="event-card-full">
           <div class="e-content">
-            <div class="e-meta" style="margin-bottom: 8px; color: var(--primary-green); font-weight: 600;">${e.date} ${e.month} &bull; ${e.location}</div>
-            <h3 style="margin-bottom: 8px;">${e.title}</h3>
-            <p>${e.description}</p>
-            <a href="#/events/${e.id}" class="btn-link" style="display:inline-block; margin-top:16px;">View Details &rarr;</a>
+            <div class="e-meta" style="margin-bottom: 8px; color: var(--primary-green); font-weight: 600;">${escapeHtml(e.date)} ${escapeHtml(e.month)} &bull; ${escapeHtml(e.location)}</div>
+            <h3 style="margin-bottom: 8px;">${escapeHtml(e.title)}</h3>
+            <p>${escapeHtml(e.description)}</p>
+            <a href="#/events/${escapeHtml(e.id)}" class="btn-link" style="display:inline-block; margin-top:16px;">View Details &rarr;</a>
           </div>
         </div>
       `;
@@ -845,38 +866,41 @@ export class PageRenderer {
     return html;
   }
 
-  _renderEventDetails(eventId) {
-    const event = churchData.events.find(e => e.id === eventId);
+  async _renderEventDetails(eventId) {
+    const events = await this._ensureEventsLoaded();
+    const event = events.find(e => String(e.id) === String(eventId));
     
     if (!event) {
       return `<div class="wrap text-content"><p>Event not found or has been removed.</p> <a href="#/events" class="btn-link">&larr; Back to Events</a></div>`;
     }
+
+    const safeTitle = escapeHtml(event.title);
 
     return `
       <div class="wrap text-content event-details-page">
         <a href="#/" class="btn-link" style="display:inline-block; margin-bottom:24px;">&larr; Back to Home</a>
         <div class="event-details-header">
           <div class="event-date-badge" style="display: inline-block; padding: 12px 16px; background: var(--secondary-gold); color: var(--white); text-align: center; border-radius: 4px; margin-bottom: 16px;">
-            <div style="font-size: 24px; font-weight: bold; font-family: 'Playfair Display', serif;">${event.date}</div>
-            <div style="font-size: 14px; text-transform: uppercase;">${event.month}</div>
+            <div style="font-size: 24px; font-weight: bold; font-family: 'Playfair Display', serif;">${escapeHtml(event.date)}</div>
+            <div style="font-size: 14px; text-transform: uppercase;">${escapeHtml(event.month)}</div>
           </div>
-          <h2 style="font-family: 'Playfair Display', serif; font-size: 36px; color: var(--primary-maroon); margin-bottom: 16px;">${event.title}</h2>
+          <h2 style="font-family: 'Playfair Display', serif; font-size: 36px; color: var(--primary-maroon); margin-bottom: 16px;">${safeTitle}</h2>
           <div class="event-meta" style="display: flex; gap: 16px; color: var(--text-color); font-weight: 500; margin-bottom: 32px; flex-wrap: wrap;">
-            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px;"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg> ${event.location}</span>
-            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> ${event.time}</span>
-            ${event.category ? `<span><span style="background: var(--light-gold); color: var(--dark-green); padding: 2px 8px; border-radius: 12px; font-size: 12px;">${event.category}</span></span>` : ''}
+            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px;"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"/></svg> ${escapeHtml(event.location)}</span>
+            <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 4px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> ${escapeHtml(event.time)}</span>
+            ${event.category ? `<span><span style="background: var(--light-gold); color: var(--dark-green); padding: 2px 8px; border-radius: 12px; font-size: 12px;">${escapeHtml(event.category)}</span></span>` : ''}
           </div>
         </div>
         
-        ${event.image ? `<img src="${event.image}" alt="${event.title}" style="width: 100%; border-radius: 8px; margin-bottom: 32px;">` : ''}
+        ${event.image ? `<img src="${escapeHtml(event.image)}" alt="${safeTitle}" style="width: 100%; border-radius: 8px; margin-bottom: 32px;">` : ''}
         
         <div class="event-description" style="font-size: 18px; line-height: 1.8;">
-          <p>${event.description}</p>
+          <p>${escapeHtml(event.description)}</p>
         </div>
         
         <div class="event-actions" style="margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--cream);">
           ${event.registration_enabled ? `
-            <button class="btn btn-solid-maroon" onclick="window.openEventRegistration('${event.id}', '${event.title.replace(/'/g, "\\'")}')">Register Now</button>
+            <button class="btn btn-solid-maroon" onclick="window.openEventRegistration('${escapeHtml(event.id)}', '${safeTitle.replace(/'/g, "\\'")}')">Register Now</button>
           ` : ''}
         </div>
       </div>

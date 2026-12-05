@@ -17,6 +17,7 @@ function toSlug(title) {
 // GET /api/ministries — all ministries, ordered by sort_order
 router.get('/', async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 100, 1), 100);
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const from = (page - 1) * limit;
@@ -37,6 +38,7 @@ router.get('/', async (req, res) => {
 // GET /api/ministries/:slug — single ministry by slug
 router.get('/:slug', async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     const { data, error } = await supabase
       .from('ministries')
       .select('*')

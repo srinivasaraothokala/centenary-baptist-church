@@ -9,6 +9,7 @@ const router = express.Router();
 // GET /api/events - Get all events
 router.get('/', async (req, res) => {
   try {
+    res.set('Cache-Control', 'no-store');
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 100, 1), 100);
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const from = (page - 1) * limit;
