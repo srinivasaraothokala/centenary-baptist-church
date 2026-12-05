@@ -123,11 +123,25 @@ export function applyPublicSettings(settings = {}) {
     .join(', ');
   setText('.footer-contact > p:nth-of-type(1)', footer.address || address);
 
-  const footerEmail = footer.email || contact.email;
+  const isSafeEmail = (val) => typeof val === 'string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(val.trim());
+  const rawContactEmail = (contact.email || footer.email || '').trim();
+  const rawFooterEmail = (footer.email || contact.email || '').trim();
+  const safeFooterEmail = isSafeEmail(rawFooterEmail) ? rawFooterEmail : '';
+  const safeContactEmail = isSafeEmail(rawContactEmail) ? rawContactEmail : safeFooterEmail;
+
   const emailLink = document.querySelector('.footer-contact > p:nth-of-type(2) a');
-  if (emailLink && footerEmail) {
-    emailLink.textContent = footerEmail;
-    emailLink.href = `mailto:${encodeURIComponent(footerEmail)}`;
+  if (emailLink && safeFooterEmail) {
+    emailLink.textContent = safeFooterEmail;
+    emailLink.href = `mailto:${safeFooterEmail}`;
+  }
+  if (safeContactEmail) {
+    document.querySelectorAll('#visit-section .visit-detail-block a[href^="mailto:"]').forEach((link) => {
+      link.textContent = safeContactEmail;
+      link.href = `mailto:${safeContactEmail}`;
+    });
+    document.querySelectorAll('#visit-section .visit-actions a[href^="mailto:"]').forEach((btn) => {
+      btn.href = `mailto:${safeContactEmail}`;
+    });
   }
   setText('.footer-contact > p:nth-of-type(3)', (footer.phone || contact.phone) ? `Phone: ${footer.phone || contact.phone}` : '');
 

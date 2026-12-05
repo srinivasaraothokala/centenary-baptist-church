@@ -337,7 +337,7 @@ export const churchData = {
     contact: {
       titleKey: "footerColContact",
       address: "footerContactAddress",
-      email: "office@centenarybaptist.org",
+      email: "support@cbcsecbad.in",
       emailLabelKey: "footerEmailUs"
     },
     socialLinks: [

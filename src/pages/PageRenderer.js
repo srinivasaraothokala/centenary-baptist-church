@@ -808,7 +808,7 @@ export class PageRenderer {
         short_desc: 'Equipping men across generations to grow in Christlike leadership, brotherhood, Scripture study, and service.',
         full_desc: "Men's Fellowship at Centenary Baptist Church brings fathers, working professionals, and senior brothers together for Bible study, mutual encouragement, and practical outreach across our Secunderabad congregation and mission centres.",
         meeting_location: 'Main Sanctuary / Fellowship Hall',
-        contact_email: 'office@centenarybaptist.org'
+        contact_email: 'support@cbcsecbad.in'
       };
     } else {
       try {
@@ -828,7 +828,7 @@ export class PageRenderer {
           short_desc: staticMatch.desc,
           image_url: staticMatch.image,
           icon: staticMatch.icon,
-          contact_email: 'office@centenarybaptist.org'
+          contact_email: 'support@cbcsecbad.in'
         };
       }
     }
@@ -1421,7 +1421,7 @@ export class PageRenderer {
         </p>
         <h3 style="color: var(--primary-green); font-size: 20px; margin: 28px 0 10px;">Contact Regarding Privacy</h3>
         <p style="color: var(--muted-text); line-height: 1.8;">
-          For questions or data removal requests, email <a href="mailto:office@centenarybaptist.org" style="color: var(--primary-maroon); font-weight: 600;">office@centenarybaptist.org</a> or visit the church office at 61/A, St. Mary's Road, Secunderabad.
+          For questions or data removal requests, email <a href="mailto:support@cbcsecbad.in" style="color: var(--primary-maroon); font-weight: 600;">support@cbcsecbad.in</a> or visit the church office at 61/A, St. Mary's Road, Secunderabad.
         </p>
       </div>
     `;
