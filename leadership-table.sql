@@ -15,15 +15,14 @@ CREATE TABLE IF NOT EXISTS leadership (
 
 -- Seed with existing pastoral team data
 INSERT INTO leadership (name, role, category, bio, order_index, is_active) VALUES
-  ('Rev. Dr. M. Purushotham', 'Senior Pastor',    'pastoral',   'Leading Centenary Baptist Church with vision and faithfulness, Rev. Dr. M. Purushotham serves as Senior Pastor, guiding the congregation in worship, discipleship and outreach.', 1, true),
-  ('Rev. Dr. V. Satyaranjan', 'Associate Pastor', 'pastoral',   'Serving alongside the pastoral team, Rev. Dr. V. Satyaranjan ministers to the congregation with dedication and a heart for the people of God.', 2, true),
-  ('Rev. B. Charles Theodore', 'Associate Pastor','pastoral',   'Rev. B. Charles Theodore faithfully serves as Associate Pastor, supporting the church''s ministry and outreach across campuses.', 3, true),
-  ('Rev. G. James Zechariah', 'Associate Pastor', 'pastoral',   'Rev. G. James Zechariah ministers with compassion and commitment, helping shepherd the congregation in their walk of faith.', 4, true)
+  ('Rev. B. Charles Theodore', 'Pastor',                             'pastoral', 'Rev. B. Charles Theodore faithfully serves as Pastor, supporting the church''s ministry and outreach across campuses.', 1, true),
+  ('Rev. Dr. V. Satya Ranjan', 'Pastor',                             'pastoral', 'Serving alongside the pastoral team, Rev. Dr. V. Satya Ranjan ministers to the congregation with dedication and a heart for the people of God.', 2, true),
+  ('Rev. Gutam Zechariah James', 'Associate Pastor',                 'pastoral', 'Rev. Gutam Zechariah James ministers with compassion and commitment, helping shepherd the congregation in their walk of faith.', 3, true),
+  ('Rev. Dr. Vanguri Elia',    'Associate Pastor / Outreach Pastor', 'pastoral', 'Rev. Dr. Vanguri Elia has served as a pastor at BC Bholakpur for 25 years.', 4, true)
 ON CONFLICT DO NOTHING;
 
 -- Seed with existing executive committee data
 INSERT INTO leadership (name, role, category, order_index, is_active) VALUES
-  ('Rev. Dr. M. Purushotham', 'Church Pastor',                              'executive', 1, true),
   ('T. Yesurathnam',          'President',                                  'executive', 2, true),
   ('S. Ranjeet Kishore',      'Secretary',                                  'executive', 3, true),
   ('A. Joshua Samson',        'Treasurer',                                  'executive', 4, true),

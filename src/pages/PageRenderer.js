@@ -2,6 +2,11 @@ import { API_BASE } from '../apiConfig.js';
 import { churchData } from '../data/churchData.js';
 import { GiveSection } from '../components/GiveSection.js';
 import { SermonsPage } from './SermonsPage.js';
+import {
+  fetchLeadershipRecords,
+  normalizePastoralLeader,
+  escapeHtml
+} from '../services/leadershipService.js';
 
 export class PageRenderer {
   constructor(containerId) {
@@ -481,50 +486,58 @@ export class PageRenderer {
   }
 
   async _renderLeadership() {
-    let leaders = [];
-    try {
-      const res = await fetch(`${API_BASE}/leadership`);
-      if (res.ok) leaders = await res.json();
-    } catch {}
+    let leaders = await fetchLeadershipRecords({ force: true });
 
-    // Fallback to churchData if API fails
-    if (!leaders.length) {
+    // Fallback to churchData only if API is unreachable
+    if (!Array.isArray(leaders)) {
       leaders = [
         ...churchData.pastoralTeam.map((p, i) => ({ ...p, category: 'pastoral', order_index: i + 1, is_active: true })),
         ...churchData.executiveCommittee.map((e, i) => ({ ...e, category: 'executive', order_index: i + 1, is_active: true }))
       ];
     }
 
-    const pastoral  = leaders.filter(l => l.category === 'pastoral'  && l.is_active);
-    const executive = leaders.filter(l => l.category === 'executive' && l.is_active);
+    const pastoral = leaders
+      .filter(l => l.category === 'pastoral' && l.is_active !== false)
+      .sort((a, b) => (a.order_index ?? 99) - (b.order_index ?? 99))
+      .map(normalizePastoralLeader);
+    const executive = leaders
+      .filter(l => l.category === 'executive' && l.is_active !== false)
+      .sort((a, b) => (a.order_index ?? 99) - (b.order_index ?? 99));
 
     const pastoralHTML = pastoral.map(p => {
-      const avatar = p.image_url
-        ? `<img src="${p.image_url}" alt="${p.name}" style="width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid #e5e7eb;box-shadow:0 4px 20px rgba(0,0,0,0.1);">`
-        : `<div style="width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#003F3A,#C9A84C);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;color:white;border:4px solid #e5e7eb;box-shadow:0 4px 20px rgba(0,0,0,0.1);">${p.name.charAt(0)}</div>`;
+      const safeName = escapeHtml(p.name);
+      const safeRole = escapeHtml(p.secondaryRole ? `${p.role} / ${p.secondaryRole}` : p.role);
+      const safeIntro = escapeHtml(p.shortIntro);
+      const imagePosStyle = p.imagePosition ? `object-position:${escapeHtml(p.imagePosition)};` : '';
+      const avatar = p.image
+        ? `<img src="${escapeHtml(p.image)}" alt="${safeName}" style="width:120px;height:120px;border-radius:50%;object-fit:cover;${imagePosStyle}border:4px solid #e5e7eb;box-shadow:0 4px 20px rgba(0,0,0,0.1);">`
+        : `<div style="width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#003F3A,#C9A84C);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:700;color:white;border:4px solid #e5e7eb;box-shadow:0 4px 20px rgba(0,0,0,0.1);">${escapeHtml(p.name.charAt(0))}</div>`;
 
       return `
-        <div style="background:white;border-radius:16px;padding:32px 24px;text-align:center;border:1px solid #e5e7eb;box-shadow:0 2px 12px rgba(0,0,0,0.05);transition:transform 0.2s,box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 8px 30px rgba(0,0,0,0.1)'" onmouseout="this.style.transform='';this.style.boxShadow='0 2px 12px rgba(0,0,0,0.05)'">
+        <div class="leadership-pastor-card">
           <div style="display:flex;justify-content:center;margin-bottom:16px;">
             ${avatar}
           </div>
-          <div style="display:inline-block;padding:3px 12px;border-radius:20px;background:#ecfdf5;color:#003F3A;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">${p.role}</div>
-          <h3 style="font-family:'Playfair Display',serif;font-size:19px;color:#111827;margin:0 0 12px;line-height:1.3;">${p.name}</h3>
-          ${p.bio ? `<p style="font-size:14px;color:#6b7280;line-height:1.7;margin:0;">${p.bio}</p>` : ''}
+          <div style="display:inline-block;padding:3px 12px;border-radius:20px;background:#ecfdf5;color:#003F3A;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">${safeRole}</div>
+          <h3 style="font-family:'Playfair Display',serif;font-size:19px;color:#111827;margin:0 0 12px;line-height:1.3;">${safeName}</h3>
+          ${safeIntro ? `<p style="font-size:14px;color:#6b7280;line-height:1.7;margin:0 0 16px;">${safeIntro}</p>` : ''}
+          ${p.id ? `<a href="#/pastor-team/${escapeHtml(p.id)}" style="display:inline-block;font-size:13px;font-weight:600;color:#003F3A;text-decoration:none;border-bottom:1px solid #C9A84C;padding-bottom:2px;">Know More →</a>` : ''}
         </div>
       `;
     }).join('');
 
     const execHTML = executive.map(e => `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #f1f5f9;">
-        <div style="font-size:13px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;min-width:200px;">${e.role}</div>
-        <div style="font-size:15px;font-weight:500;color:#1e293b;text-align:right;">${e.name}</div>
+        <div style="font-size:13px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;min-width:200px;">${escapeHtml(e.role)}</div>
+        <div style="font-size:15px;font-weight:500;color:#1e293b;text-align:right;">${escapeHtml(e.name)}</div>
       </div>
     `).join('');
 
     return `
       <style>
         .leadership-page-wrap { max-width: 1100px; margin: 0 auto; padding: 48px 24px; }
+        .leadership-pastor-card { background:white;border-radius:16px;padding:32px 24px;text-align:center;border:1px solid #e5e7eb;box-shadow:0 2px 12px rgba(0,0,0,0.05);transition:transform 0.2s,box-shadow 0.2s; }
+        .leadership-pastor-card:hover { transform:translateY(-4px);box-shadow:0 8px 30px rgba(0,0,0,0.1); }
       </style>
 
       <div class="leadership-page-wrap">

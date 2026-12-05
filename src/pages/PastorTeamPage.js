@@ -1,5 +1,10 @@
 import './PastorTeamPage.css';
-import { churchData } from '../data/churchData.js';
+import {
+  fetchActivePastoralTeam,
+  findPastorByParam,
+  formatPastorBioHtml,
+  escapeHtml
+} from '../services/leadershipService.js';
 import { t } from '../i18n.js';
 
 const roleTranslationKeys = {
@@ -25,11 +30,19 @@ export class PastorTeamPage {
     this.currentPath = null;
     this._carouselCleanup = null;
     this._animationObserver = null;
+    this._renderSeq = 0;
 
     window.addEventListener('langChange', () => {
       const activePath = (window.location.hash || '').replace(/^#/, '');
       if (this.currentPath && activePath === this.currentPath) {
         this.render(this.currentPath, { scroll: false });
+      }
+    });
+
+    window.addEventListener('leadershipUpdated', () => {
+      const activePath = (window.location.hash || '').replace(/^#/, '');
+      if (this.currentPath && activePath === this.currentPath && activePath.startsWith('/pastor-team')) {
+        this.render(this.currentPath, { scroll: false, force: true });
       }
     });
 
@@ -41,20 +54,29 @@ export class PastorTeamPage {
     });
   }
 
-  render(path, { scroll = true } = {}) {
+  async render(path, { scroll = true, force = false } = {}) {
     if (!this.container) return;
 
+    const seq = ++this._renderSeq;
     this._teardownCarousel();
     this._disconnectAnimations();
     this.currentPath = path;
 
+    const pastors = await fetchActivePastoralTeam({ force });
+    if (seq !== this._renderSeq || !this.container) return;
+
     const isProfile = path.startsWith('/pastor-team/');
     if (isProfile) {
-      const id = path.split('/')[2];
-      const pastor = churchData.pastoralTeam.find(p => p.id === id);
-      pastor ? this.renderProfile(pastor) : (window.location.hash = '#/pastor-team');
+      const id = decodeURIComponent(path.split('/')[2] || '');
+      const pastor = findPastorByParam(pastors, id);
+      if (pastor) {
+        this.renderProfile(pastor);
+      } else {
+        window.location.hash = '#/pastor-team';
+        return;
+      }
     } else {
-      this.renderTeam();
+      this.renderTeam(pastors);
     }
 
     // SEO
@@ -73,22 +95,26 @@ export class PastorTeamPage {
   /* ----------------------------------------------------------------
      Team listing — all pastors as premium portrait cards
      ---------------------------------------------------------------- */
-  renderTeam() {
-    const pastors = churchData.pastoralTeam;
-
+  renderTeam(pastors = []) {
     const cardsHTML = pastors.map(pastor => {
-      const intro = pastor.shortIntro || pastor.bio.split('\n\n')[0];
-      
-      const imagePositionStyle = pastor.imagePosition ? `style="object-position: ${pastor.imagePosition};"` : '';
+      const safeName = escapeHtml(pastor.name);
+      const safeIntro = escapeHtml(pastor.shortIntro || '');
+      const imagePositionStyle = pastor.imagePosition ? `style="object-position: ${escapeHtml(pastor.imagePosition)};"` : '';
       const role = localizeRole(pastor.role);
       const secondaryRole = pastor.secondaryRole ? localizeRole(pastor.secondaryRole) : '';
       const altRole = secondaryRole ? `${role} / ${secondaryRole}` : role;
-      const imageHTML = pastor.image
-        ? `<img src="${pastor.image}" alt="${pastor.name}, ${altRole}, ${t('churchName')}" class="ptp-card-photo" loading="lazy" ${imagePositionStyle}>`
-        : `<div class="ptp-card-photo-placeholder" aria-label="${t('profileImageUnavailable')}: ${pastor.name}"><span class="ptp-cross-placeholder">†</span></div>`;
+      const safeRole = escapeHtml(role);
+      const safeSecondaryRole = escapeHtml(secondaryRole);
+      const safeAltRole = escapeHtml(altRole);
+      const safeImage = escapeHtml(pastor.image);
+      const safeId = escapeHtml(pastor.id);
 
-      const secondaryRoleHTML = pastor.secondaryRole 
-        ? `<div class="ptp-card-secondary-role">${secondaryRole}</div>` 
+      const imageHTML = pastor.image
+        ? `<img src="${safeImage}" alt="${safeName}, ${safeAltRole}, ${escapeHtml(t('churchName'))}" class="ptp-card-photo" loading="lazy" ${imagePositionStyle}>`
+        : `<div class="ptp-card-photo-placeholder" aria-label="${escapeHtml(t('profileImageUnavailable'))}: ${safeName}"><span class="ptp-cross-placeholder">†</span></div>`;
+
+      const secondaryRoleHTML = secondaryRole
+        ? `<div class="ptp-card-secondary-role">${safeSecondaryRole}</div>`
         : '';
 
       return `
@@ -100,15 +126,36 @@ export class PastorTeamPage {
             <div class="ptp-card-divider" aria-hidden="true">
               <span class="ptp-cross">†</span>
             </div>
-            <div class="ptp-role">${role}</div>
+            <div class="ptp-role">${safeRole}</div>
             ${secondaryRoleHTML}
-            <h2 class="ptp-name">${pastor.name}</h2>
-            <p class="ptp-intro">${intro}</p>
-            ${pastor.id ? `<a href="#/pastor-team/${pastor.id}" class="ptp-know-more" aria-label="${t('fullProfileOf')}: ${pastor.name}">${t('knowMore')}</a>` : ''}
+            <h2 class="ptp-name">${safeName}</h2>
+            <p class="ptp-intro">${safeIntro}</p>
+            ${pastor.id ? `<a href="#/pastor-team/${safeId}" class="ptp-know-more" aria-label="${escapeHtml(t('fullProfileOf'))}: ${safeName}">${t('knowMore')}</a>` : ''}
           </div>
         </div>
       `;
     }).join('');
+
+    const teamBodyHTML = pastors.length > 0
+      ? `
+        <section class="ptp-carousel" aria-roledescription="carousel" aria-label="${t('navPastorTeam')}">
+          <div class="ptp-carousel-controls" role="group" aria-label="${t('navPastorTeam')}">
+            <button type="button" class="ptp-carousel-control" data-ptp-prev aria-controls="ptp-team-carousel-viewport" aria-label="${t('carouselPrevious')}">
+              <span aria-hidden="true">←</span>
+            </button>
+            <button type="button" class="ptp-carousel-control ptp-carousel-toggle" data-ptp-toggle aria-controls="ptp-team-carousel-viewport" aria-pressed="false" aria-label="${t('pausePastorCarousel')}">
+              <span aria-hidden="true">Ⅱ</span>
+            </button>
+            <button type="button" class="ptp-carousel-control" data-ptp-next aria-controls="ptp-team-carousel-viewport" aria-label="${t('carouselNext')}">
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div id="ptp-team-carousel-viewport" class="ptp-carousel-viewport" tabindex="0" aria-label="${t('navPastorTeam')}">
+            <div class="ptp-carousel-track">${cardsHTML}</div>
+          </div>
+        </section>
+      `
+      : `<div style="text-align:center;padding:48px 20px;color:#475569;font-size:16px;">Pastoral team profiles will be updated soon.</div>`;
 
     this.container.innerHTML = `
       <div class="ptp-page-wrapper">
@@ -122,47 +169,37 @@ export class PastorTeamPage {
             </div>
           </div>
           <div class="wrap ptp-team-wrap fade-in-up" style="animation-delay: 0.15s;">
-            <section class="ptp-carousel" aria-roledescription="carousel" aria-label="${t('navPastorTeam')}">
-              <div class="ptp-carousel-controls" role="group" aria-label="${t('navPastorTeam')}">
-                <button type="button" class="ptp-carousel-control" data-ptp-prev aria-controls="ptp-team-carousel-viewport" aria-label="${t('carouselPrevious')}">
-                  <span aria-hidden="true">←</span>
-                </button>
-                <button type="button" class="ptp-carousel-control ptp-carousel-toggle" data-ptp-toggle aria-controls="ptp-team-carousel-viewport" aria-pressed="false" aria-label="${t('pausePastorCarousel')}">
-                  <span aria-hidden="true">Ⅱ</span>
-                </button>
-                <button type="button" class="ptp-carousel-control" data-ptp-next aria-controls="ptp-team-carousel-viewport" aria-label="${t('carouselNext')}">
-                  <span aria-hidden="true">→</span>
-                </button>
-              </div>
-              <div id="ptp-team-carousel-viewport" class="ptp-carousel-viewport" tabindex="0" aria-label="${t('navPastorTeam')}">
-                <div class="ptp-carousel-track">${cardsHTML}</div>
-              </div>
-            </section>
+            ${teamBodyHTML}
           </div>
         </div>
       </div>
     `;
 
     this._setupAnimations();
-    this._setupCarousel();
+    if (pastors.length > 0) this._setupCarousel();
   }
 
   /* ----------------------------------------------------------------
      Full biography profile
      ---------------------------------------------------------------- */
   renderProfile(pastor) {
-    const bioParagraphs = pastor.bio.split('\n\n').map(p => `<p>${p}</p>`).join('');
-
-    const imagePositionStyle = pastor.imagePosition ? `style="object-position: ${pastor.imagePosition};"` : '';
+    const bioParagraphs = formatPastorBioHtml(pastor.bio);
+    const safeName = escapeHtml(pastor.name);
+    const imagePositionStyle = pastor.imagePosition ? `style="object-position: ${escapeHtml(pastor.imagePosition)};"` : '';
     const role = localizeRole(pastor.role);
     const secondaryRole = pastor.secondaryRole ? localizeRole(pastor.secondaryRole) : '';
     const altRole = secondaryRole ? `${role} / ${secondaryRole}` : role;
-    const imageHTML = pastor.image
-      ? `<img src="${pastor.image}" alt="${pastor.name}, ${altRole}, ${t('churchName')}" class="ptp-profile-img" ${imagePositionStyle}>`
-      : `<div class="ptp-profile-img-placeholder" aria-label="${t('profileImageUnavailable')}: ${pastor.name}"><span class="ptp-cross-placeholder-large">†</span></div>`;
+    const safeRole = escapeHtml(role);
+    const safeSecondaryRole = escapeHtml(secondaryRole);
+    const safeAltRole = escapeHtml(altRole);
+    const safeImage = escapeHtml(pastor.image);
 
-    const secondaryRoleHTML = pastor.secondaryRole 
-      ? `<div class="ptp-profile-secondary-role">${secondaryRole}</div>` 
+    const imageHTML = pastor.image
+      ? `<img src="${safeImage}" alt="${safeName}, ${safeAltRole}, ${escapeHtml(t('churchName'))}" class="ptp-profile-img" ${imagePositionStyle}>`
+      : `<div class="ptp-profile-img-placeholder" aria-label="${escapeHtml(t('profileImageUnavailable'))}: ${safeName}"><span class="ptp-cross-placeholder-large">†</span></div>`;
+
+    const secondaryRoleHTML = secondaryRole
+      ? `<div class="ptp-profile-secondary-role">${safeSecondaryRole}</div>`
       : '';
 
     this.container.innerHTML = `
@@ -173,23 +210,23 @@ export class PastorTeamPage {
             <span class="ptp-bc-sep" aria-hidden="true">›</span>
             <a href="#/pastor-team" class="ptp-bc-link">${t('navPastorTeam')}</a>
             <span class="ptp-bc-sep" aria-hidden="true">›</span>
-            <span class="ptp-bc-current" aria-current="page">${pastor.name}</span>
+            <span class="ptp-bc-current" aria-current="page">${safeName}</span>
           </nav>
 
           <div class="ptp-profile-layout">
             <aside class="ptp-profile-aside">
               ${imageHTML}
               <div class="ptp-profile-aside-meta">
-                <div class="ptp-profile-role">${role}</div>
+                <div class="ptp-profile-role">${safeRole}</div>
                 ${secondaryRoleHTML}
                 <div class="ptp-profile-church">${t('churchName')}</div>
               </div>
             </aside>
 
             <div class="ptp-profile-content">
-              <h1 class="ptp-profile-name">${pastor.name}</h1>
+              <h1 class="ptp-profile-name">${safeName}</h1>
               <div class="ptp-profile-divider" aria-hidden="true"></div>
-              <div class="ptp-profile-bio">${bioParagraphs}</div>
+              <div class="ptp-profile-bio">${bioParagraphs || `<p>${safeRole}</p>`}</div>
             </div>
           </div>
         </div>

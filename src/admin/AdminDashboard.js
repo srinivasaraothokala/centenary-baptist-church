@@ -269,7 +269,7 @@ export class AdminDashboard {
               <img src="https://images.unsplash.com/photo-1504052434569-70ad5836ab65?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80" class="list-item-img">
               <div class="list-item-content">
                 <div class="list-item-title">Walking in Faith</div>
-                <div class="list-item-sub">Rev. Dr. M. Purushotham</div>
+                <div class="list-item-sub">Rev. B. Charles Theodore</div>
               </div>
               <div class="list-item-sub" style="margin-right: 24px;">17 Sep 2026</div>
               <button class="list-item-action"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Watch</button>

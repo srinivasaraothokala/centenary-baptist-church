@@ -119,14 +119,6 @@ export const churchData = {
 
   pastoralTeam: [
     {
-      id: "rev-dr-m-purshotham",
-      name: "Rev. Dr. M. Purshotham",
-      role: "Senior Pastor",
-      image: "/images/dr-m-purshotham.png",
-      shortIntro: "Serving faithfully at Centenary Baptist Church, Secunderabad through Telugu, Hindi and outreach ministries.",
-      bio: "Rev. Dr. M. Purshotham has been faithfully serving the Lord at Centenary Baptist Church, Secunderabad for the past 23 years, actively ministering through Telugu, Hindi and outreach ministries. Having come to know Jesus Christ through God’s grace and His Word, he has devoted his life to serving Christ and His people, witnessing His faithfulness throughout his journey.\n\nHe is blessed with a loving family, his wife, Mrs. Helen, who serves in the medical ministry, and their three children, Victor Paul, Dr. Methuselah and Hadassah Sharon. His elder son Victor Paul is married to Richitha Shuneeya, and they are blessed with a son, Ronen Penuel Paul."
-    },
-    {
       id: "rev-b-charles-theodore",
       name: "Rev. B. Charles Theodore",
       role: "Pastor",
@@ -165,10 +157,6 @@ export const churchData = {
 
   executiveCommittee: [
     {
-      role: "Church Pastor",
-      name: "Rev. Dr. M. Purushotham"
-    },
-    {
       role: "President",
       name: "T. Yesurathnam"
     },
@@ -194,7 +182,7 @@ export const churchData = {
     intro: "Centenary Baptist Church is the first Baptist church planted in the Deccan region, born out of the \"Lone Star Mission\" carried by American Baptist missionaries to the Telugu-speaking people. We stand in the Baptist tradition of believer's baptism, a congregation gathered under Christ, and a life of self-supporting, self-governing ministry.",
     quote: "Our 150th-anniversary theme, Emunah (Hebrew for \"faithfulness\"), reflects our founding conviction — that the same God who sustained a handful of believers under a mission bungalow in 1875 has faithfully sustained this congregation for 150 years.",
     story1: "The story begins with S. Ethe Rajooloo, a pensioned soldier whose conversation with missionaries Rev. John E. Clough and Dr. Jewett at the 1874 Ongole Association meeting planted the idea of mission work in the Deccan. Rev. Woodley Williamson Campbell and his wife Lydia arrived in Secunderabad on 3 July 1875, held their first prayer meeting the next day, and began preaching in the open-air bazaar that August. On 14 November 1875, the Baptist Telugu Church, Secunderabad was formally organised with 14 believers.",
-    story2: "From that small beginning, the congregation grew into the mother church of dozens of branch churches and outreach centres across Telangana. The present sanctuary's foundation stone was laid on the church's centenary, 14 November 1975, and the new sanctuary was dedicated on 17 February 1991. Rev. Dr. N. Thomas led the church for 24 years (1991–2015). Today, under Senior Pastor Rev. Dr. M. Purushotham, the church worships in Telugu, English, Hindi and Manipuri, and coordinates 47 active outreach centres working toward a vision of 150 outreach churches by the sesquicentennial."
+    story2: "From that small beginning, the congregation grew into the mother church of dozens of branch churches and outreach centres across Telangana. The present sanctuary's foundation stone was laid on the church's centenary, 14 November 1975, and the new sanctuary was dedicated on 17 February 1991. Rev. Dr. N. Thomas led the church for 24 years (1991–2015). Today, the church worships in Telugu, English, Hindi and Manipuri, and coordinates 47 active outreach centres working toward a vision of 150 outreach churches by the sesquicentennial."
   },
 
   milestones: [

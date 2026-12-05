@@ -1,5 +1,5 @@
 import './LeadershipSection.css';
-import { churchData } from '../data/churchData.js';
+import { fetchActivePastoralTeam, escapeHtml } from '../services/leadershipService.js';
 import { t } from '../i18n.js';
 
 const roleTranslationKeys = {
@@ -25,32 +25,51 @@ export class LeadershipSection {
     this.container = document.querySelector(containerSelector);
     this.options = Object.assign({ isSubSection: false }, options);
     this._carouselCleanup = null;
+    this._renderSeq = 0;
 
     if (this.container) {
       this.render();
       window.addEventListener('langChange', () => this.render());
+      window.addEventListener('leadershipUpdated', () => this.render({ force: true }));
     }
   }
 
-  render() {
+  async render({ force = false } = {}) {
+    const seq = ++this._renderSeq;
     this._teardownCarousel();
     this.container = document.querySelector(this.containerSelector);
     if (!this.container) return;
 
-    const pastors = churchData.pastoralTeam;
-    if (!pastors || pastors.length === 0) return;
+    const pastors = await fetchActivePastoralTeam({ force });
+    if (seq !== this._renderSeq) return;
+
+    this.container = document.querySelector(this.containerSelector);
+    if (!this.container) return;
+
+    if (!pastors || pastors.length === 0) {
+      this.container.innerHTML = '';
+      return;
+    }
 
     const cardsHTML = pastors.map(pastor => {
-      const imagePositionStyle = pastor.imagePosition ? `style="object-position: ${pastor.imagePosition};"` : '';
+      const safeName = escapeHtml(pastor.name);
+      const imagePositionStyle = pastor.imagePosition ? `style="object-position: ${escapeHtml(pastor.imagePosition)};"` : '';
       const role = localizeRole(pastor.role);
       const secondaryRole = pastor.secondaryRole ? localizeRole(pastor.secondaryRole) : '';
       const altRole = secondaryRole ? `${role} / ${secondaryRole}` : role;
-      const imageHTML = pastor.image
-        ? `<img src="${pastor.image}" alt="${pastor.name}, ${altRole}, ${t('churchName')}" class="pt-card-photo" loading="lazy" ${imagePositionStyle}>`
-        : `<div class="pt-card-photo-placeholder" aria-label="${t('profileImageUnavailable')}: ${pastor.name}"><span class="pt-cross-placeholder">†</span></div>`;
+      const safeRole = escapeHtml(role);
+      const safeSecondaryRole = escapeHtml(secondaryRole);
+      const safeAltRole = escapeHtml(altRole);
+      const safeImage = escapeHtml(pastor.image);
+      const safeIntro = escapeHtml(pastor.shortIntro || '');
+      const safeId = escapeHtml(pastor.id);
 
-      const secondaryRoleHTML = pastor.secondaryRole 
-        ? `<div class="pt-card-secondary-role">${secondaryRole}</div>` 
+      const imageHTML = pastor.image
+        ? `<img src="${safeImage}" alt="${safeName}, ${safeAltRole}, ${escapeHtml(t('churchName'))}" class="pt-card-photo" loading="lazy" ${imagePositionStyle}>`
+        : `<div class="pt-card-photo-placeholder" aria-label="${escapeHtml(t('profileImageUnavailable'))}: ${safeName}"><span class="pt-cross-placeholder">†</span></div>`;
+
+      const secondaryRoleHTML = secondaryRole
+        ? `<div class="pt-card-secondary-role">${safeSecondaryRole}</div>`
         : '';
 
       return `
@@ -62,11 +81,11 @@ export class LeadershipSection {
           <div class="pt-card-divider" aria-hidden="true">
             <span class="pt-cross">†</span>
           </div>
-          <div class="pt-card-role">${role}</div>
+          <div class="pt-card-role">${safeRole}</div>
           ${secondaryRoleHTML}
-          <h3 class="pt-card-name">${pastor.name}</h3>
-          <p class="pt-card-intro">${pastor.shortIntro || ''}</p>
-          ${pastor.id ? `<a href="#/pastor-team/${pastor.id}" class="pt-card-btn" aria-label="${t('knowMore')}: ${pastor.name}">${t('knowMore')}</a>` : ''}
+          <h3 class="pt-card-name">${safeName}</h3>
+          <p class="pt-card-intro">${safeIntro}</p>
+          ${pastor.id ? `<a href="#/pastor-team/${safeId}" class="pt-card-btn" aria-label="${escapeHtml(t('knowMore'))}: ${safeName}">${t('knowMore')}</a>` : ''}
         </div>
       </div>
     `}).join('');
