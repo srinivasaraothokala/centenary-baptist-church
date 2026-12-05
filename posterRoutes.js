@@ -10,6 +10,7 @@ const router = express.Router();
 // This bucket is intentionally private. The API returns short-lived signed
 // URLs only after it has filtered public records to `published`.
 const POSTER_BUCKET = 'event-posters';
+const RECORDS_OBJECT_PATH = 'records/posters.json';
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const signedUrlTtlFromEnv = Number.parseInt(process.env.EVENT_POSTER_SIGNED_URL_TTL || '3600', 10);
 const SIGNED_URL_TTL_SECONDS = Number.isInteger(signedUrlTtlFromEnv)
@@ -288,13 +289,69 @@ function optionalAdminForList(req, res, next) {
   }));
 }
 
+function isMissingTableError(error) {
+  if (!error) return false;
+  if (error.code === 'PGRST205' || error.code === '42P01') return true;
+  return /schema cache|relation .* does not exist|Could not find the table/i.test(String(error.message || ''));
+}
+
+async function ensurePosterBucket() {
+  const { data: bucket } = await supabase.storage.getBucket(POSTER_BUCKET);
+  if (bucket) return;
+  const { error } = await supabase.storage.createBucket(POSTER_BUCKET, { public: false });
+  if (error && !/already exists/i.test(String(error.message || ''))) {
+    throw error;
+  }
+}
+
+async function readStoragePosters() {
+  await ensurePosterBucket();
+  const { data, error } = await supabase.storage.from(POSTER_BUCKET).download(RECORDS_OBJECT_PATH);
+  if (error || !data) return [];
+  try {
+    const parsed = JSON.parse(await data.text());
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeStoragePosters(rows) {
+  await ensurePosterBucket();
+  const payload = Buffer.from(JSON.stringify(rows, null, 2), 'utf8');
+  const { error } = await supabase.storage.from(POSTER_BUCKET).upload(RECORDS_OBJECT_PATH, payload, {
+    contentType: 'application/json',
+    upsert: true
+  });
+  if (error) throw error;
+}
+
+function sortPosterRows(rows) {
+  return [...rows].sort((a, b) => {
+    const orderDiff = (Number(a.display_order) || 0) - (Number(b.display_order) || 0);
+    if (orderDiff !== 0) return orderDiff;
+
+    const aDate = a.event_date ? String(a.event_date) : '';
+    const bDate = b.event_date ? String(b.event_date) : '';
+    if (aDate && !bDate) return -1;
+    if (!aDate && bDate) return 1;
+    if (aDate !== bDate) return aDate.localeCompare(bDate);
+
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  });
+}
+
 async function getPoster(id) {
   const { data, error } = await supabase
     .from('event_posters')
     .select('*')
     .eq('id', id)
     .maybeSingle();
-  if (error) throw error;
+  if (error) {
+    if (!isMissingTableError(error)) throw error;
+    const rows = await readStoragePosters();
+    return rows.find((r) => String(r.id) === String(id)) || null;
+  }
   return data || null;
 }
 
@@ -368,7 +425,12 @@ async function nextDisplayOrder() {
     .select('display_order')
     .order('display_order', { ascending: false })
     .limit(1);
-  if (error) throw error;
+  if (error) {
+    if (!isMissingTableError(error)) throw error;
+    const rows = await readStoragePosters();
+    const highest = rows.reduce((max, row) => Math.max(max, Number(row.display_order) || 0), 0);
+    return Math.min(highest + 1, 100000);
+  }
   const highest = data?.[0]?.display_order || 0;
   return Math.min(highest + 1, 100000);
 }
@@ -380,8 +442,15 @@ async function removeStorageObjectIfUnreferenced(storagePath) {
     .select('id')
     .eq('storage_path', storagePath)
     .limit(1);
-  if (referenceError) throw referenceError;
-  if (references?.length) return { removed: false, stillReferenced: true };
+  if (referenceError) {
+    if (!isMissingTableError(referenceError)) throw referenceError;
+    const rows = await readStoragePosters();
+    if (rows.some((r) => r.storage_path === storagePath)) {
+      return { removed: false, stillReferenced: true };
+    }
+  } else if (references?.length) {
+    return { removed: false, stillReferenced: true };
+  }
 
   const { error: removeError } = await supabase.storage
     .from(POSTER_BUCKET)
@@ -415,27 +484,20 @@ router.get('/', optionalAdminForList, async (req, res) => {
     if (!req.posterAdminRead) query = query.eq('status', 'published');
 
     const { data, error } = await query;
-    if (error) throw error;
+    let rows = data || [];
+    if (error) {
+      if (!isMissingTableError(error)) throw error;
+      const stored = await readStoragePosters();
+      const filtered = req.posterAdminRead ? stored : stored.filter((r) => r.status === 'published');
+      rows = sortPosterRows(filtered).slice(0, limit);
+    }
 
-    const posters = await presentPosters(data || [], { includeAdminFields: Boolean(req.posterAdminRead) });
-    // Do not let shared caches serve a Bearer-authenticated list to a public
-    // caller. Public records may be briefly cached; signed image URLs are short-lived.
+    const posters = await presentPosters(rows, { includeAdminFields: Boolean(req.posterAdminRead) });
     res.set('Vary', 'Authorization');
-    res.set('Cache-Control', req.posterAdminRead ? 'private, no-store' : 'public, max-age=60');
+    res.set('Cache-Control', 'no-store');
     res.json(posters);
   } catch (error) {
     logUnexpected('Failed to fetch posters', error);
-    const isMissingTable = error?.code === '42P01' || error?.message?.includes('schema cache');
-    if (isMissingTable && !req.posterAdminRead) {
-      res.set('Vary', 'Authorization');
-      res.set('Cache-Control', 'public, max-age=60');
-      return res.json([]);
-    }
-    if (isMissingTable && req.posterAdminRead) {
-      return res.status(503).json({
-        error: 'Database table public.event_posters is missing. Please run migration-06-event-posters.sql in the Supabase SQL Editor.'
-      });
-    }
     res.status(500).json({ error: 'Failed to fetch event posters.' });
   }
 });
@@ -462,6 +524,7 @@ router.post('/upload', requireAuth, requireAdmin, (req, res) => {
 
       const now = new Date();
       const storagePath = `posters/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${MIME_TO_EXTENSION[detectedMime]}`;
+      await ensurePosterBucket();
       const { error: storageError } = await supabase.storage
         .from(POSTER_BUCKET)
         .upload(storagePath, req.file.buffer, {
@@ -525,20 +588,47 @@ router.put('/reorder', requireAuth, requireAdmin, async (req, res) => {
     const { data: current, error: currentError } = await supabase
       .from('event_posters')
       .select('id, title');
-    if (currentError) throw currentError;
 
-    const currentIds = new Set((current || []).map((poster) => String(poster.id)));
-    if (currentIds.size !== orderedIds.length || orderedIds.some((id) => !currentIds.has(id))) {
-      throw new ValidationError('The reorder list must include every current poster exactly once. Refresh and try again.');
-    }
+    let sortedRows;
+    if (currentError) {
+      if (!isMissingTableError(currentError)) throw currentError;
+      const rows = await readStoragePosters();
+      const currentIds = new Set(rows.map((poster) => String(poster.id)));
+      if (currentIds.size !== orderedIds.length || orderedIds.some((id) => !currentIds.has(id))) {
+        throw new ValidationError('The reorder list must include every current poster exactly once. Refresh and try again.');
+      }
+      const orderMap = new Map(orderedIds.map((id, index) => [id, index + 1]));
+      const updatedRows = rows.map((row) => ({
+        ...row,
+        display_order: orderMap.get(String(row.id)),
+        updated_by: req.user.id,
+        updated_at: new Date().toISOString()
+      }));
+      await writeStoragePosters(updatedRows);
+      sortedRows = sortPosterRows(updatedRows);
+    } else {
+      const currentIds = new Set((current || []).map((poster) => String(poster.id)));
+      if (currentIds.size !== orderedIds.length || orderedIds.some((id) => !currentIds.has(id))) {
+        throw new ValidationError('The reorder list must include every current poster exactly once. Refresh and try again.');
+      }
 
-    await Promise.all(orderedIds.map(async (id, index) => {
-      const { error } = await supabase
+      await Promise.all(orderedIds.map(async (id, index) => {
+        const { error } = await supabase
+          .from('event_posters')
+          .update({ display_order: index + 1, updated_by: req.user.id })
+          .eq('id', id);
+        if (error) throw error;
+      }));
+
+      const { data, error } = await supabase
         .from('event_posters')
-        .update({ display_order: index + 1, updated_by: req.user.id })
-        .eq('id', id);
+        .select('*')
+        .order('display_order', { ascending: true })
+        .order('event_date', { ascending: true, nullsFirst: false })
+        .order('created_at', { ascending: false });
       if (error) throw error;
-    }));
+      sortedRows = data || [];
+    }
 
     await logAudit({
       action: 'reordered',
@@ -549,15 +639,7 @@ router.put('/reorder', requireAuth, requireAdmin, async (req, res) => {
       details: { orderedIds }
     });
 
-    const { data, error } = await supabase
-      .from('event_posters')
-      .select('*')
-      .order('display_order', { ascending: true })
-      .order('event_date', { ascending: true, nullsFirst: false })
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-
-    res.json(await presentPosters(data || [], { includeAdminFields: true }));
+    res.json(await presentPosters(sortedRows, { includeAdminFields: true }));
   } catch (error) {
     if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
     logUnexpected('Failed to reorder posters', error);
@@ -565,23 +647,42 @@ router.put('/reorder', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+async function updatePosterStatus(req, res, targetStatus) {
+  requireValidPosterId(req.params.id);
+  const { data, error } = await supabase
+    .from('event_posters')
+    .update({ status: targetStatus, updated_by: req.user.id })
+    .eq('id', req.params.id)
+    .select('*')
+    .maybeSingle();
+
+  let row = data;
+  if (error) {
+    if (!isMissingTableError(error)) throw error;
+    const rows = await readStoragePosters();
+    const idx = rows.findIndex((r) => String(r.id) === String(req.params.id));
+    if (idx === -1) return res.status(404).json({ error: 'Poster not found.' });
+    row = {
+      ...rows[idx],
+      status: targetStatus,
+      updated_by: req.user.id,
+      updated_at: new Date().toISOString()
+    };
+    rows[idx] = row;
+    await writeStoragePosters(rows);
+  }
+  if (!row) return res.status(404).json({ error: 'Poster not found.' });
+
+  await logAudit({ action: targetStatus === 'published' ? 'published' : 'unpublished', entityType: 'event_poster', entityId: row.id, entityName: row.title, userEmail: req.user.email, ip: req.ip });
+  const poster = await presentPoster(row, { includeAdminFields: true });
+  if (!poster) throw new Error('Poster image could not be resolved.');
+  res.json(poster);
+}
+
 // POST /api/event-posters/:id/publish
 router.post('/:id/publish', requireAuth, requireAdmin, async (req, res) => {
   try {
-    requireValidPosterId(req.params.id);
-    const { data, error } = await supabase
-      .from('event_posters')
-      .update({ status: 'published', updated_by: req.user.id })
-      .eq('id', req.params.id)
-      .select('*')
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) return res.status(404).json({ error: 'Poster not found.' });
-
-    await logAudit({ action: 'published', entityType: 'event_poster', entityId: data.id, entityName: data.title, userEmail: req.user.email, ip: req.ip });
-    const poster = await presentPoster(data, { includeAdminFields: true });
-    if (!poster) throw new Error('Poster image could not be resolved.');
-    res.json(poster);
+    await updatePosterStatus(req, res, 'published');
   } catch (error) {
     if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
     logUnexpected('Failed to publish poster', error);
@@ -592,20 +693,7 @@ router.post('/:id/publish', requireAuth, requireAdmin, async (req, res) => {
 // POST /api/event-posters/:id/unpublish
 router.post('/:id/unpublish', requireAuth, requireAdmin, async (req, res) => {
   try {
-    requireValidPosterId(req.params.id);
-    const { data, error } = await supabase
-      .from('event_posters')
-      .update({ status: 'unpublished', updated_by: req.user.id })
-      .eq('id', req.params.id)
-      .select('*')
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) return res.status(404).json({ error: 'Poster not found.' });
-
-    await logAudit({ action: 'unpublished', entityType: 'event_poster', entityId: data.id, entityName: data.title, userEmail: req.user.email, ip: req.ip });
-    const poster = await presentPoster(data, { includeAdminFields: true });
-    if (!poster) throw new Error('Poster image could not be resolved.');
-    res.json(poster);
+    await updatePosterStatus(req, res, 'unpublished');
   } catch (error) {
     if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
     logUnexpected('Failed to unpublish poster', error);
@@ -628,10 +716,39 @@ router.post('/', requireAuth, requireAdmin, async (req, res) => {
       .insert([poster])
       .select('*')
       .single();
-    if (error) throw error;
 
-    await logAudit({ action: 'created', entityType: 'event_poster', entityId: data.id, entityName: data.title, userEmail: req.user.email, ip: req.ip });
-    const response = await presentPoster(data, { includeAdminFields: true });
+    let savedRow = data;
+    if (error) {
+      if (!isMissingTableError(error)) throw error;
+      const now = new Date().toISOString();
+      savedRow = {
+        id: crypto.randomUUID(),
+        title: poster.title,
+        category: poster.category ?? null,
+        description: poster.description ?? null,
+        image_url: poster.image_url ?? null,
+        storage_path: poster.storage_path ?? null,
+        event_date: poster.event_date ?? null,
+        event_end_date: poster.event_end_date ?? null,
+        start_time: poster.start_time ?? null,
+        venue: poster.venue ?? null,
+        contact_info: poster.contact_info ?? null,
+        status: poster.status || 'draft',
+        display_order: poster.display_order,
+        date_needs_review: Boolean(poster.date_needs_review),
+        admin_note: poster.admin_note ?? null,
+        created_by: poster.created_by,
+        updated_by: poster.updated_by,
+        created_at: now,
+        updated_at: now
+      };
+      const rows = await readStoragePosters();
+      rows.push(savedRow);
+      await writeStoragePosters(rows);
+    }
+
+    await logAudit({ action: 'created', entityType: 'event_poster', entityId: savedRow.id, entityName: savedRow.title, userEmail: req.user.email, ip: req.ip });
+    const response = await presentPoster(savedRow, { includeAdminFields: true });
     if (!response) throw new Error('Poster image could not be resolved.');
     res.status(201).json(response);
   } catch (error) {
@@ -659,10 +776,24 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       .eq('id', req.params.id)
       .select('*')
       .single();
-    if (error) throw error;
+
+    let updatedRow = data;
+    if (error) {
+      if (!isMissingTableError(error)) throw error;
+      const rows = await readStoragePosters();
+      const idx = rows.findIndex((r) => String(r.id) === String(req.params.id));
+      if (idx === -1) return res.status(404).json({ error: 'Poster not found.' });
+      updatedRow = {
+        ...rows[idx],
+        ...changes,
+        updated_at: new Date().toISOString()
+      };
+      rows[idx] = updatedRow;
+      await writeStoragePosters(rows);
+    }
 
     let imageCleanupPending = false;
-    if (existing.storage_path && existing.storage_path !== data.storage_path) {
+    if (existing.storage_path && existing.storage_path !== updatedRow.storage_path) {
       try {
         await removeStorageObjectIfUnreferenced(existing.storage_path);
       } catch (cleanupError) {
@@ -671,8 +802,8 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
         await logAudit({
           action: 'storage_cleanup_failed',
           entityType: 'event_poster',
-          entityId: data.id,
-          entityName: data.title,
+          entityId: updatedRow.id,
+          entityName: updatedRow.title,
           userEmail: req.user.email,
           ip: req.ip,
           details: { storagePath: existing.storage_path, operation: 'replace' }
@@ -680,8 +811,8 @@ router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
       }
     }
 
-    await logAudit({ action: 'updated', entityType: 'event_poster', entityId: data.id, entityName: data.title, userEmail: req.user.email, ip: req.ip });
-    const response = await presentPoster(data, { includeAdminFields: true });
+    await logAudit({ action: 'updated', entityType: 'event_poster', entityId: updatedRow.id, entityName: updatedRow.title, userEmail: req.user.email, ip: req.ip });
+    const response = await presentPoster(updatedRow, { includeAdminFields: true });
     if (!response) throw new Error('Poster image could not be resolved.');
     res.json({ ...response, imageCleanupPending });
   } catch (error) {
@@ -702,7 +833,12 @@ router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
       .from('event_posters')
       .delete()
       .eq('id', req.params.id);
-    if (error) throw error;
+    if (error) {
+      if (!isMissingTableError(error)) throw error;
+      const rows = await readStoragePosters();
+      const filtered = rows.filter((r) => String(r.id) !== String(req.params.id));
+      await writeStoragePosters(filtered);
+    }
 
     let imageCleanupPending = false;
     if (existing.storage_path) {

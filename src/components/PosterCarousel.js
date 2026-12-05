@@ -74,61 +74,8 @@ function asLocalDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-// Local poster images shipped with the site – used as a fallback when the
-// Supabase API is unavailable (e.g. table not yet created, network error).
-// Dates precisely reflect original artwork; Day of Prayer is flagged for admin review.
-const DEFAULT_FALLBACK_POSTERS = [
-  {
-    id: 'local-poster-1',
-    title: 'Youth Harvest Sunday 2026',
-    category: 'Baptist Youth Fellowship',
-    description: 'Celebrating God\'s Abundant Blessings · Stalls & Fellowship',
-    image: '/images/posters/poster-3.jpeg',
-    imageUrl: '/images/posters/poster-3.jpeg',
-    eventDate: '2026-10-18',
-    startTime: 'After 9:30 AM Telugu Service',
-    customDateText: 'Sun, 18 Oct 2026 · After 9:30 AM Service',
-    isUnverified: false,
-    status: 'published',
-    displayOrder: 1,
-    createdAt: ''
-  },
-  {
-    id: 'local-poster-2',
-    title: 'Day of Prayer',
-    category: 'Prayer Committee',
-    description: 'All Church Pastors · A wonderful opportunity to spend time in God\'s presence',
-    image: '/images/posters/poster-1.jpeg',
-    imageUrl: '/images/posters/poster-1.jpeg',
-    eventDate: null,
-    startTime: null,
-    customDateText: 'Sat, 31 Oct · 10:00 AM – 4:00 PM',
-    dateNote: 'Flagged for Admin Review',
-    isUnverified: true,
-    status: 'published',
-    displayOrder: 2,
-    createdAt: ''
-  },
-  {
-    id: 'local-poster-3',
-    title: 'Candlelight Service Choir Auditions',
-    category: 'Choir & Music Ministry',
-    description: 'CLS Choir & Kids CLS Choir · Annual Christmas Choir Preparations',
-    image: '/images/posters/poster-2.jpeg',
-    imageUrl: '/images/posters/poster-2.jpeg',
-    eventDate: '2026-10-17',
-    eventEndDate: '2026-10-18',
-    customDateText: '17 & 18 Oct · Sat 5–7 PM | Sun 2:30–4:30 PM',
-    isUnverified: false,
-    status: 'published',
-    displayOrder: 3,
-    createdAt: ''
-  }
-];
-
 /**
  * A lightweight, accessible public carousel for published event-poster records.
- * Falls back to local poster images when the API is unavailable.
  */
 export class PosterCarousel {
   constructor(containerTarget, { endpoint = `${API_BASE}/event-posters` } = {}) {
@@ -198,7 +145,7 @@ export class PosterCarousel {
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3000);
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
       const response = await fetch(this.endpoint, {
         headers: { Accept: 'application/json' },
         cache: 'no-store',
@@ -219,15 +166,13 @@ export class PosterCarousel {
         .filter(Boolean)
         .sort(comparePosters);
 
-      // Use API data if available; otherwise fall back to local images
-      this.posters = apiPosters.length > 0 ? apiPosters : DEFAULT_FALLBACK_POSTERS.map(normalisePoster).filter(Boolean);
+      this.posters = apiPosters;
       this.activePosition = 0;
     } catch (error) {
       if (error.name === 'AbortError' && this.abortController?.signal.aborted) return;
-      // API unavailable — show local poster images so the section is never empty
-      console.warn('[PosterCarousel] API unavailable, using local fallback posters:', error.message);
-      this.posters = DEFAULT_FALLBACK_POSTERS.map(normalisePoster).filter(Boolean);
-      this.error = null; // clear error so we render slides not the error panel
+      console.error('[PosterCarousel] Failed to load posters:', error.message);
+      this.posters = [];
+      this.error = error;
       this.activePosition = 0;
     } finally {
       if (!this.abortController?.signal.aborted) {
@@ -282,14 +227,11 @@ export class PosterCarousel {
       return;
     }
 
-    // For a multi-card carousel showing at least 3 cards at a time,
-    // duplicate posters if fewer than 6 so the track can scroll smoothly across all cards
+    // Duplicate posters only when 3–5 cards exist so desktop scrolling wraps smoothly;
+    // when 1 or 2 posters are published, show each once and center them.
     let displayItems = this.posters;
-    if (displayItems.length > 0 && displayItems.length < 6) {
+    if (displayItems.length >= 3 && displayItems.length < 6) {
       displayItems = [...displayItems, ...displayItems];
-      if (displayItems.length < 6) {
-        displayItems = [...displayItems, ...this.posters];
-      }
     }
     const slides = displayItems.map((poster, index) => this.renderPoster(poster, index)).join('');
     this.container.innerHTML = `
@@ -301,7 +243,7 @@ export class PosterCarousel {
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <div class="poster-viewport" id="poster-carousel-viewport" tabindex="0" aria-label="Church event posters">
-              <div class="poster-track">${slides}</div>
+              <div class="poster-track${this.posters.length < 3 ? ' poster-track--few' : ''}">${slides}</div>
             </div>
             <button type="button" class="poster-nav-btn poster-nav-btn--next" data-poster-action="next" aria-label="Next posters" hidden>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"><path d="m9 18 6-6-6-6"/></svg>

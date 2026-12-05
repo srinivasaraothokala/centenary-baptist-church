@@ -140,6 +140,12 @@
   padding: 4px 2px 10px;
 }
 
+@media (min-width: 641px) {
+  .poster-track--few {
+    justify-content: center;
+  }
+}
+
 /* Individual slide — 3 cards visible at once on desktop */
 .poster-slide {
   flex: 0 0 calc((100% - 40px) / 3);
