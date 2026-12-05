@@ -295,7 +295,24 @@ const translations = {
     formSendAnother: 'Send Another Message',
     formErrorTitle: 'Something Went Wrong',
     formErrorDesc: "We couldn't send your message right now. Please try again in a moment or contact us directly.",
-    formTryAgain: 'Try Again'
+    formTryAgain: 'Try Again',
+
+    // ── Careers ───────────────────────────────────────────────
+    navCareers: 'Careers',
+    careersEyebrow: 'COMMUNITY JOB BOARD',
+    careersHeroTitle: 'Careers & Job Opportunities',
+    careersHeroSub: 'Connecting our church family and youth with IT and career opportunities shared across our congregation.',
+    careersSearchPlaceholder: 'Search by job title, company, skill, or location...',
+    careersAllCategories: 'All Categories',
+    careersAllTypes: 'All Job Types',
+    careersViewApply: 'View Details & Apply →',
+    careersEmptyTitle: 'No Active Job Openings Right Now',
+    careersEmptySub: 'New IT and career opportunities shared with the church office will appear here. Please check back soon.',
+    careersNoMatch: 'No jobs match your current search or filter.',
+    careersApplyOnline: 'Apply Online ↗',
+    careersApplyEmail: 'Send Resume via Email',
+    careersApplyWhatsApp: 'Contact on WhatsApp',
+    careersCallContact: 'Call Contact'
   },
 
   // ═══════════════════════════════════════════════════════════
@@ -572,7 +589,23 @@ const translations = {
     formSendAnother: 'మరొక సందేశం పంపండి',
     formErrorTitle: 'ఏదో తప్పు జరిగింది',
     formErrorDesc: 'ప్రస్తుతం మీ సందేశాన్ని పంపలేకపోయాము. దయచేసి కొద్దిసేపటికి మళ్లీ ప్రయత్నించండి లేదా నేరుగా మమ్మల్ని సంప్రదించండి.',
-    formTryAgain: 'మళ్లీ ప్రయత్నించండి'
+    formTryAgain: 'మళ్లీ ప్రయత్నించండి',
+
+    navCareers: 'ఉద్యోగ అవకాశాలు',
+    careersEyebrow: 'సంఘ ఉద్యోగ వేదిక',
+    careersHeroTitle: 'కెరీర్ & ఉద్యోగ అవకాశాలు',
+    careersHeroSub: 'మా సంఘ కుటుంబం మరియు యువతకు ఐటీ మరియు ఇతర ఉద్యోగ అవకాశాలను తెలియజేసే వేదిక.',
+    careersSearchPlaceholder: 'ఉద్యోగం, కంపెనీ, నైపుణ్యం లేదా ప్రదేశం ద్వారా వెతకండి...',
+    careersAllCategories: 'అన్ని విభాగాలు',
+    careersAllTypes: 'అన్ని ఉద్యోగ రకాలు',
+    careersViewApply: 'వివరాలు & దరఖాస్తు →',
+    careersEmptyTitle: 'ప్రస్తుతం ఖాళీలు అందుబాటులో లేవు',
+    careersEmptySub: 'చర్చి కార్యాలయంతో పంచుకోబడిన కొత్త ఐటీ మరియు ఉద్యోగ అవకాశాలు ఇక్కడ కనిపిస్తాయి. త్వరలో మళ్లీ చూడండి.',
+    careersNoMatch: 'మీ శోధనకు సరిపోయే ఉద్యోగాలు కనుగొనబడలేదు.',
+    careersApplyOnline: 'ఆన్‌లైన్‌లో దరఖాస్తు చేయండి ↗',
+    careersApplyEmail: 'ఇమెయిల్ ద్వారా రెజ్యూమ్ పంపండి',
+    careersApplyWhatsApp: 'వాట్సాప్‌లో సంప్రదించండి',
+    careersCallContact: 'ఫోన్ చేయండి'
   },
 
   // ═══════════════════════════════════════════════════════════
@@ -849,7 +882,23 @@ const translations = {
     formSendAnother: 'एक और संदेश भेजें',
     formErrorTitle: 'कुछ गलत हो गया',
     formErrorDesc: 'इस समय आपका संदेश भेजा नहीं जा सका। कृपया थोड़ी देर बाद फिर से प्रयास करें या हमसे सीधे संपर्क करें।',
-    formTryAgain: 'फिर से प्रयास करें'
+    formTryAgain: 'फिर से प्रयास करें',
+
+    navCareers: 'करियर',
+    careersEyebrow: 'सामुदायिक जॉब बोर्ड',
+    careersHeroTitle: 'करियर और नौकरी के अवसर',
+    careersHeroSub: 'हमारी कलीसिया के परिवार और युवाओं को आईटी और करियर के अवसरों से जोड़ने वाला मंच।',
+    careersSearchPlaceholder: 'पद, कंपनी, कौशल या स्थान से खोजें...',
+    careersAllCategories: 'सभी श्रेणियां',
+    careersAllTypes: 'सभी नौकरी प्रकार',
+    careersViewApply: 'विवरण देखें और आवेदन करें →',
+    careersEmptyTitle: 'अभी कोई सक्रिय नौकरी उपलब्ध नहीं है',
+    careersEmptySub: 'चर्च कार्यालय के साथ साझा किए गए नए आईटी और करियर के अवसर यहाँ दिखाई देंगे। कृपया शीघ्र ही पुनः देखें।',
+    careersNoMatch: 'आपकी खोज या फ़िल्टर से कोई नौकरी मेल नहीं खाती।',
+    careersApplyOnline: 'ऑनलाइन आवेदन करें ↗',
+    careersApplyEmail: 'ईमेल द्वारा बायोडाटा भेजें',
+    careersApplyWhatsApp: 'व्हाट्सएप पर संपर्क करें',
+    careersCallContact: 'कॉल करें'
   }
 };
 

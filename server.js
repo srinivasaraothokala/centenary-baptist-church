@@ -225,6 +225,9 @@ app.use('/api/leadership', leadershipRoutes);
 import posterRoutes from './posterRoutes.js';
 app.use('/api/event-posters', posterRoutes);
 
+import careersRoutes from './careersRoutes.js';
+app.use('/api/careers', careersRoutes);
+
 // Serve static files in production
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, 'dist')));

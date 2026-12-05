@@ -10,6 +10,7 @@ const lazyModules = {
   renderer: () => import('./pages/PageRenderer.js'),
   galleryPage: () => import('./pages/GalleryPage.js'),
   pastorTeamPage: () => import('./pages/PastorTeamPage.js'),
+  careersPage: () => import('./pages/CareersPage.js'),
   adminEvents: () => import('./admin/AdminEvents.js'),
   adminDonations: () => import('./admin/AdminDonations.js'),
   adminContacts: () => import('./admin/AdminContacts.js'),
@@ -24,6 +25,7 @@ const lazyModules = {
   adminMedia: () => import('./admin/AdminMedia.js'),
   adminAuditLogs: () => import('./admin/AdminAuditLogs.js'),
   adminLeadership: () => import('./admin/AdminLeadership.js'),
+  adminCareers: () => import('./admin/AdminCareers.js'),
   adminVisitors: () => import('./admin/AdminVisitors.js'),
   adminPosters: () => import('./admin/AdminPosters.js')
 };
@@ -244,6 +246,8 @@ export class Router {
       (await this.getLazyComponent('adminAuditLogs', 'AdminAuditLogs')).render();
     } else if (hash === '#/admin/leadership') {
       (await this.getLazyComponent('adminLeadership', 'AdminLeadership')).render();
+    } else if (hash === '#/admin/careers') {
+      (await this.getLazyComponent('adminCareers', 'AdminCareers')).render();
     } else if (hash === '#/admin/visitors') {
       (await this.getLazyComponent('adminVisitors', 'AdminVisitors')).render();
     } else if (hash === '#/admin/event-posters' || hash === '#/admin/posters') {
@@ -281,6 +285,12 @@ export class Router {
     // Pastor Team
     if (path === '/pastor-team' || path.startsWith('/pastor-team/')) {
       (await this.getLazyComponent('pastorTeamPage', 'PastorTeamPage')).render(path);
+      return;
+    }
+
+    // Careers
+    if (path === '/careers' || path.startsWith('/careers/')) {
+      (await this.getLazyComponent('careersPage', 'CareersPage')).render();
       return;
     }
 
